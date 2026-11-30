@@ -26,9 +26,10 @@ namespace FutebolDeBotao
         private const float CardHeight = 290f;
         private const float PreviewY = 55f;
         private const float PreviewBox = 130f;
-        /// <summary>Miniatura da mesa: tile no tamanho do jogo (32) e a fileira do meio do recorte.</summary>
-        private const float ThumbTile = 32f;
-        private const float ThumbCenterY = 5.5f;
+        /// <summary>Miniatura da mesa: recorte no cartão, pixels de um tile da arte e o alto do recorte (fileira do campo).</summary>
+        private static readonly Vector2 ThumbWindow = new(288f, 128f);
+        private const float ArtTilePixels = 32f;
+        private const float ThumbTopY = 7.5f;
         private static readonly Color CardColor = new(1f, 1f, 1f, 0.08f);
         private static readonly Color CoinColor = new(1f, 0.85f, 0.25f);
         private static readonly Color OwnedColor = new(0.55f, 1f, 0.55f);
@@ -317,13 +318,20 @@ namespace FutebolDeBotao
             }
             if (table.HasBoards)
             {
-                // Fundo da mesa com o gol, no tamanho do jogo (1 tile = 32), com o feltro e a cor das traves da mesa de casa.
-                var window = CreateRect(area, "Recorte", Vector2.zero, new Vector2(ThumbTile * 9f, ThumbTile * 4f));
+                // Fundo da mesa com o gol, com o feltro e a cor das traves da mesa de casa. O tile é escolhido para cada pixel da
+                // arte virar um número inteiro de pixels da tela (1x, 2x...): reduzido, o filtro Point pula linhas (a rede
+                // perdia fios e a placa do fundo deformava).
+                var window = CreateRect(area, "Recorte", Vector2.zero, ThumbWindow);
                 window.gameObject.AddComponent<RectMask2D>();
+                var canvas = area.GetComponentInParent<Canvas>();
+                float scale = canvas != null && canvas.rootCanvas.scaleFactor > 0f ? canvas.rootCanvas.scaleFactor : 1f;
+                int pixelsPerArtPixel = Mathf.Max(1, Mathf.RoundToInt(scale));
+                float tile = ArtTilePixels * pixelsPerArtPixel / scale;
                 var home = Venue.Home();
                 var setup = new VenueSetup { TableId = table.id, FeltId = home.FeltId, GoalColor = home.GoalColor };
-                // O meio do recorte é a fileira 5,5 (da linha da área até atrás do gol).
-                new TablePreview(window, new Vector2(0f, -ThumbCenterY * ThumbTile), ThumbTile, menu != null ? menu.TableSprites : null, clip: false)
+                // O alto do recorte é a borda de cima da placa atrás do gol (fileira 7,5).
+                float centerY = ThumbTopY - ThumbWindow.y * 0.5f / tile;
+                new TablePreview(window, new Vector2(0f, -centerY * tile), tile, menu != null ? menu.TableSprites : null, clip: false)
                     .Paint(setup);
                 return;
             }
