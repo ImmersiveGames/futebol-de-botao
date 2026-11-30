@@ -80,6 +80,9 @@ namespace FutebolDeBotao
         {
             if (!built) return;
             if (shownCoins != Shop.Coins) RefreshCoins();
+            // A escala da tela mudou (o banner chegou e encolheu a UI, ou a janela mudou): as miniaturas de mesa refazem a
+            // conta da escala inteira.
+            if (thumbScale > 0f && !Mathf.Approximately(thumbScale, CanvasScale())) FillList();
             // A loja termina de conectar depois de abrir a tela: o preço e o botão aparecem quando ela estiver pronta.
             if (dialog.activeSelf) return;
 
@@ -223,8 +226,18 @@ namespace FutebolDeBotao
             return items;
         }
 
+        /// <summary>Escala da miniatura de mesa montada agora (-1 = nenhuma na lista).</summary>
+        private float thumbScale = -1f;
+
+        private float CanvasScale()
+        {
+            var canvas = GetComponentInParent<Canvas>();
+            return canvas != null && canvas.rootCanvas.scaleFactor > 0f ? canvas.rootCanvas.scaleFactor : 1f;
+        }
+
         private void FillList()
         {
+            thumbScale = -1f;
             for (int i = content.childCount - 1; i >= 0; i--) Destroy(content.GetChild(i).gameObject);
             cardSpans.Clear();
 
@@ -323,8 +336,7 @@ namespace FutebolDeBotao
                 // perdia fios e a placa do fundo deformava).
                 var window = CreateRect(area, "Recorte", Vector2.zero, ThumbWindow);
                 window.gameObject.AddComponent<RectMask2D>();
-                var canvas = area.GetComponentInParent<Canvas>();
-                float scale = canvas != null && canvas.rootCanvas.scaleFactor > 0f ? canvas.rootCanvas.scaleFactor : 1f;
+                float scale = thumbScale = CanvasScale();
                 int pixelsPerArtPixel = Mathf.Max(1, Mathf.RoundToInt(scale));
                 float tile = ArtTilePixels * pixelsPerArtPixel / scale;
                 var home = Venue.Home();
