@@ -53,6 +53,9 @@ namespace FutebolDeBotao
         [Tooltip("Recortes das marcações e da bola (Field_Marks e Ball_SpriteSheet), para a prévia da aba Mesa.")]
         [SerializeField] private Sprite[] tableSprites;
 
+        /// <summary>Artes da prévia da mesa (marcações, bola), também usadas nas miniaturas da Loja.</summary>
+        public Sprite[] TableSprites => tableSprites;
+
         private bool built;
         private InputField nameField, abbreviationField;
         private Image primarySwatch, secondarySwatch;

@@ -26,6 +26,9 @@ namespace FutebolDeBotao
         private const float CardHeight = 290f;
         private const float PreviewY = 55f;
         private const float PreviewBox = 130f;
+        /// <summary>Miniatura da mesa: tile no tamanho do jogo (32) e a fileira do meio do recorte.</summary>
+        private const float ThumbTile = 32f;
+        private const float ThumbCenterY = 5.5f;
         private static readonly Color CardColor = new(1f, 1f, 1f, 0.08f);
         private static readonly Color CoinColor = new(1f, 0.85f, 0.25f);
         private static readonly Color OwnedColor = new(0.55f, 1f, 0.55f);
@@ -314,17 +317,14 @@ namespace FutebolDeBotao
             }
             if (table.HasBoards)
             {
-                // Canto, parede e a parede do gol, como no alto da mesa, sobre o feltro (com a camada de cor na 1ª cor).
-                const float tile = 80f;
-                CreateImage(area, "Feltro", null, FeltColor, Vector2.zero, new Vector2(tile * 3f, tile));
-                var pieces = new[] { table.corner, table.wall, table.bigGoal };
-                var tint = table.Tint(0);
-                for (int i = 0; i < pieces.Length; i++)
-                {
-                    var position = new Vector2((i - 1) * tile, 0f);
-                    CreateImage(area, pieces[i].sprite.name, pieces[i].sprite, Color.white, position, Vector2.one * tile);
-                    if (pieces[i].color != null) CreateImage(area, pieces[i].color.name, pieces[i].color, tint, position, Vector2.one * tile);
-                }
+                // Fundo da mesa com o gol, no tamanho do jogo (1 tile = 32), com o feltro e a cor das traves da mesa de casa.
+                var window = CreateRect(area, "Recorte", Vector2.zero, new Vector2(ThumbTile * 9f, ThumbTile * 4f));
+                window.gameObject.AddComponent<RectMask2D>();
+                var home = Venue.Home();
+                var setup = new VenueSetup { TableId = table.id, FeltId = home.FeltId, GoalColor = home.GoalColor };
+                // O meio do recorte é a fileira 5,5 (da linha da área até atrás do gol).
+                new TablePreview(window, new Vector2(0f, -ThumbCenterY * ThumbTile), ThumbTile, menu != null ? menu.TableSprites : null, clip: false)
+                    .Paint(setup);
                 return;
             }
             // Mesa sem as placas montadas: só o feltro.

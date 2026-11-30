@@ -47,6 +47,9 @@ namespace FutebolDeBotao
         [SerializeField] private GameObject playPanel;
         [Tooltip("Tela Meu time (botão na primeira tela do Menu).")]
         [SerializeField] private ProfileScreen profile;
+
+        /// <summary>Artes da prévia da mesa (as do Meu time), para as miniaturas da Loja.</summary>
+        public Sprite[] TableSprites => profile != null ? profile.TableSprites : null;
         [Tooltip("Tela Loja (botão na primeira tela do Menu).")]
         [SerializeField] private ShopScreen shop;
         [SerializeField] private TeamSelectionScreen selection;

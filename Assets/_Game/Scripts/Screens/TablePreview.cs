@@ -24,7 +24,8 @@ namespace FutebolDeBotao
         private static readonly Color FallbackDark = new Color32(0x24, 0x52, 0x3B, 0xFF);
 
         /// <param name="tileSize">Lado de um tile (1 unidade do campo) em unidades da UI.</param>
-        public TablePreview(Transform parent, Vector2 position, float tileSize, Sprite[] sprites)
+        /// <param name="clip">Corta no tamanho da mesa (Meu time); a Loja recorta por fora e deixa aparecer tudo.</param>
+        public TablePreview(Transform parent, Vector2 position, float tileSize, Sprite[] sprites, bool clip = true)
         {
             tile = tileSize;
             if (sprites != null)
@@ -33,7 +34,7 @@ namespace FutebolDeBotao
 
             float halfW = FieldLayout.HalfWidth + 0.5f, halfH = FieldLayout.HalfHeight + 0.5f;
             root = CreateRect(parent, "Mesa", position, new Vector2(halfW, halfH) * 2f * tile);
-            root.gameObject.AddComponent<RectMask2D>();
+            if (clip) root.gameObject.AddComponent<RectMask2D>();
 
             var horizontal = new Vector2(FieldLayout.Width, 1f);
 
