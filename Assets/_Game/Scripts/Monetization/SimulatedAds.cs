@@ -16,9 +16,13 @@ namespace FutebolDeBotao
 
         public void Initialize(AgeGroup group) => Debug.Log($"[Anúncios] Teste ligado (faixa de idade: {group}).");
 
-        public void ShowInterstitial(Action closed) => SimulatedAdScreen.Open(false, _ => closed?.Invoke());
+        /// <summary>Quanto o teste espera antes de abrir, para ver o "Carregando anúncio..." como no celular.</summary>
+        public const float OpenDelay = 0.8f;
 
-        public void ShowRewarded(Action<bool> done) => SimulatedAdScreen.Open(true, done);
+        public void ShowInterstitial(Action closed) =>
+            AdLoadingScreen.After(OpenDelay, () => SimulatedAdScreen.Open(false, _ => closed?.Invoke()));
+
+        public void ShowRewarded(Action<bool> done) => AdLoadingScreen.After(OpenDelay, () => SimulatedAdScreen.Open(true, done));
 
         /// <summary>No teste o botão "Privacidade dos anúncios" sempre aparece, para ver o layout das Configurações.</summary>
         public bool PrivacyOptionsRequired => true;

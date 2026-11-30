@@ -97,9 +97,11 @@ namespace FutebolDeBotao
             showing = true;
             GameAnalytics.InterstitialsThisSession++;
             GameAnalytics.Log("interstitial_shown", ("session_count", (long)GameAnalytics.InterstitialsThisSession));
+            AdLoadingScreen.Show();
             provider.ShowInterstitial(() =>
             {
                 showing = false;
+                AdLoadingScreen.Hide();
                 OverlayUi.SafeInvoke(then);
             });
         }
@@ -114,9 +116,11 @@ namespace FutebolDeBotao
                 return;
             }
             showing = true;
+            AdLoadingScreen.Show();
             provider.ShowRewarded(rewarded =>
             {
                 showing = false;
+                AdLoadingScreen.Hide();
                 OverlayUi.SafeInvoke(() =>
                 {
                     GameAnalytics.Log("rewarded_ad", ("placement", placement), ("completed", rewarded ? "yes" : "no"));
