@@ -80,7 +80,7 @@ namespace FutebolDeBotao.Editor
         }
 
         /// <summary>Uma peça na célula: espelhada e depois girada (no sentido do jogo) em volta do centro, com a cor.</summary>
-        private static void DrawPiece(TableTheme.Piece piece, Rect cellRect)
+        internal static void DrawPiece(TableTheme.Piece piece, Rect cellRect)
         {
             var sprite = piece.Sprite;
             if (sprite == null || sprite.texture == null) return;
