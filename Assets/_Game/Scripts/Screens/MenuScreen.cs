@@ -118,11 +118,13 @@ namespace FutebolDeBotao
 
         /// <summary>"v1.0.0" no canto de baixo à esquerda (versão do Player Settings). Criado depois do BannerSpace, para
         /// ficar sempre no canto da tela.</summary>
+        private Text versionLabel;
+
         private void CreateVersionLabel()
         {
             var canvas = GetComponentInParent<Canvas>();
             if (canvas == null) return;
-            var text = UiKit.CreateText(canvas.rootCanvas.transform, "Versão", "v" + Application.version, 18, FontStyle.Normal,
+            var text = versionLabel = UiKit.CreateText(canvas.rootCanvas.transform, "Versão", "v" + Application.version, 18, FontStyle.Normal,
                 Color.white, Vector2.zero, new Vector2(200f, 26f));
             text.alignment = TextAnchor.LowerLeft;
             text.raycastTarget = false;
@@ -223,14 +225,56 @@ namespace FutebolDeBotao
 
         public void SetTournament(TournamentScreen tournamentScreen) => tournament = tournamentScreen;
 
+        private bool quitting;
+
+        /// <summary>
+        /// Sair: primeiro vira a tela de abertura com "Encerrando..." (some botões, banner e versão), silencia todo o
+        /// áudio e grava o save; depois de a tela ser desenhada, fecha. Antes a janela sumia na hora e a música seguia
+        /// tocando enquanto o Unity encerrava.
+        /// </summary>
+        public void QuitApp()
+        {
+            if (quitting) return;
+            quitting = true;
+            ShowClosing();
+            // Para tudo na hora (o volume geral é reaplicado a cada quadro pelo GameVolume, então não adianta zerar).
+            AudioListener.pause = true;
+            foreach (var source in FindObjectsByType<AudioSource>()) source.Stop();
+            GameSave.Flush();
+            StartCoroutine(QuitAfterDraw());
+        }
+
+        /// <summary>Esconde os botões da primeira tela (fica título, ícone e logo, como na Abertura) e escreve "Encerrando...".</summary>
+        private void ShowClosing()
+        {
+            Ads.HideBanner(this);
+            if (versionLabel != null) versionLabel.gameObject.SetActive(false);
+            if (modePanel == null) return;
+            foreach (var navigator in modePanel.GetComponentsInChildren<MenuNavigator>()) navigator.enabled = false;
+            foreach (var button in modePanel.GetComponentsInChildren<Button>()) button.gameObject.SetActive(false);
+            var text = UiKit.CreateText(modePanel.transform, "Encerrando", Txt.Get("Encerrando..."), 36, FontStyle.Normal, Color.white,
+                new Vector2(0f, -200f), new Vector2(680f, 120f));
+            text.raycastTarget = false;
+        }
+
+        /// <summary>Espera a tela "Encerrando..." aparecer (2 quadros) e fecha o aplicativo.</summary>
+        private System.Collections.IEnumerator QuitAfterDraw()
+        {
+            yield return null;
+            yield return new WaitForEndOfFrame();
+            CloseApp();
+        }
+
         /// <summary>
         /// Fecha o aplicativo (no editor, para o Play). No Android também tira o jogo da lista de apps recentes
         /// (finishAndRemoveTask); sem isso o cartão ficava lá e, tocando nele, o jogo abria do zero.
         /// No navegador o botão nem aparece.
         /// </summary>
-        public void QuitApp()
+        private static void CloseApp()
         {
 #if UNITY_EDITOR
+            // No editor o Play para, mas o áudio do editor tem de voltar.
+            AudioListener.pause = false;
             UnityEditor.EditorApplication.isPlaying = false;
 #elif UNITY_ANDROID
             try
