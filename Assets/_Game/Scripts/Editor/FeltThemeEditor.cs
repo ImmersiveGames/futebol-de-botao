@@ -21,7 +21,7 @@ namespace FutebolDeBotao.Editor
 
         public override void OnInspectorGUI()
         {
-            DrawDefaultInspector();
+            PaletteMaskInspector.Draw(serializedObject, nameof(FeltTheme.goalColors));
             if (targets.Length > 1) return;
 
             var felt = (FeltTheme)target;

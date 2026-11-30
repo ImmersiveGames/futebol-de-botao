@@ -75,12 +75,4 @@ namespace FutebolDeBotao.Editor
                 EditorGUILayout.HelpBox($"Cores que não existem mais na Color Palette: {string.Join(", ", unknown)}. Mexer no dropdown tira essas.", MessageType.Warning);
         }
     }
-
-    /// <summary>Inspector do feltro: os campos de sempre, com as cores de trave no dropdown de marcar.</summary>
-    [CustomEditor(typeof(FeltTheme))]
-    [CanEditMultipleObjects]
-    public sealed class FeltThemeEditor : UnityEditor.Editor
-    {
-        public override void OnInspectorGUI() => PaletteMaskInspector.Draw(serializedObject, nameof(FeltTheme.goalColors));
-    }
 }
