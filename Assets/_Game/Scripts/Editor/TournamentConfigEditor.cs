@@ -44,7 +44,8 @@ namespace FutebolDeBotao.Editor
             "groupSize" or "qualifiersPerGroup" => format == TournamentFormat.Copa,
             "legs" => format != TournamentFormat.MataMata,
             "extraTimePercent" => format != TournamentFormat.Liga,
-            "twoLegsPrizeMultiplier" or "twoLegsRankingMultiplier" => format == TournamentFormat.Liga,
+            "twoLegsPrizeMultiplier" or "twoLegsRankingMultiplier" or "confidenceTableWeight" or "confidenceFormGames"
+                or "confidenceScale" or "confidenceMax" => format == TournamentFormat.Liga,
             _ => true
         };
     }

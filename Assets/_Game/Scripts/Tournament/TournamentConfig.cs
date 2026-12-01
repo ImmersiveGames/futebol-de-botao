@@ -42,6 +42,15 @@ namespace FutebolDeBotao
         [Min(0f)] public float twoLegsPrizeMultiplier = 2f;
         [Tooltip("Liga em 2 turnos: o peso no ranking (que vale para 1 turno) é multiplicado por isto.")]
         [Min(0f)] public float twoLegsRankingMultiplier = 1.5f;
+        [Header("Liga: confiança dos times")]
+        [Tooltip("Confiança de cada time (0 a 1) = esta parte do aproveitamento na liga + o resto da série recente.")]
+        [Range(0f, 1f)] public float confidenceTableWeight = 0.6f;
+        [Tooltip("Jogos que contam na série recente.")]
+        [Min(1)] public int confidenceFormGames = 5;
+        [Tooltip("Diferença de confiança × isto = chance do mais confiante sortear de novo e ficar com o maior placar (e do outro, com o menor).")]
+        [Min(0f)] public float confidenceScale = 0.8f;
+        [Tooltip("Teto dessa chance: 0 desliga; 0,5 = líder embalado x lanterna em má fase fica uns 59% / 15% empate / 26%.")]
+        [Range(0f, 1f)] public float confidenceMax = 0.5f;
         [Header("Prêmios")]
         [Tooltip("Multiplica os pontos do ranking semanal (Copa 8 = 1). Liga: o de 1 turno.")]
         [Min(0f)] public float rankingWeight = 1f;
