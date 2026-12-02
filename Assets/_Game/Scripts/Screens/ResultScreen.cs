@@ -25,16 +25,19 @@ namespace FutebolDeBotao
         private const float DiscSize = 160f;
         private const float NameY = 245f;
         private const float RecordY = 188f;
-        private const float PrizeAmountY = 300f;
-        private const float PrizeWordY = 185f;
-        private const float PrizeBalanceY = 120f;
-        private const float SponsorLineY = 60f;
-        private const float DoubleY = -60f;
-        private const float DoubleHintY = -160f;
+        // Premiação (a partir do centro): número grande e "moedas" em cima; embaixo, em fluxo com o mesmo vão (Gap): a
+        // tabela de moedas, o Dobrar com a explicação, os desafios e a linha do torneio.
+        private const float PrizeAmountY = 330f;
+        private const float PrizeWordY = 232f;
+        private const float PrizeTableTop = 195f;
+        private const float FlowGap = 16f;
+        private const float DoubleHeight = 100f;
+        private const float DoubleHintHeight = 34f;
+        private const float NewsLineHeight = 32f;
         private const float CountSeconds = 0.8f;
         private const float TournamentY = -345f;
         /// <summary>Primeira linha das novidades dos desafios na Premiação (embaixo do Dobrar).</summary>
-        private const float ChallengeNewsY = -220f;
+
         /// <summary>Gols da disputa de pênaltis, entre parênteses, embaixo de cada número do placar.</summary>
         private const float PenaltyX = 82f;
         private const float PenaltyY = 272f;
@@ -61,7 +64,7 @@ namespace FutebolDeBotao
         /// <summary>O "Avançar" do Resultado abre a Premiação (ainda não aberta).</summary>
         private bool prizeNext;
         private Text prizeAmount;
-        private Text prizeBalance;
+        private RectTransform prizeFlow;
         private Text doubleHint;
         private int shownCoins;
         private Coroutine counting;
@@ -113,7 +116,8 @@ namespace FutebolDeBotao
                 SetNavigation(null, againButton);
             }
             else if (MatchSession.InTournamentMatch) PrepareTournamentButtons();
-            if (MatchSession.InTournamentMatch) BuildTournamentStatus(prizeNext ? prizePage : resultPage);
+            // Com Premiação, a linha do torneio vai no fluxo dela.
+            if (MatchSession.InTournamentMatch && !prizeNext) BuildTournamentStatus(resultPage, TournamentY + 25f);
             BannerSpace.Attach(this);
         }
 
@@ -151,7 +155,7 @@ namespace FutebolDeBotao
         }
 
         /// <summary>Torneio: como o jogador está (próximo jogo ou colocação final).</summary>
-        private void BuildTournamentStatus(RectTransform page)
+        private void BuildTournamentStatus(RectTransform page, float top)
         {
             var run = Tournament.Run;
             string status;
@@ -159,55 +163,71 @@ namespace FutebolDeBotao
             string kind = Tournament.KindName;
             if (next != null) status = Txt.Format("{0}: próximo jogo · {1}", kind, Tournament.MatchName(next));
             else status = $"{kind}: {Tournament.PositionText(run)}";
-            CreateText(page, "Torneio", status, 30, FontStyle.Bold, HighlightColor, new Vector2(0f, TournamentY), new Vector2(680f, 50f));
+            CreateText(page, "Torneio", status, 30, FontStyle.Bold, HighlightColor, new Vector2(0f, top - 25f), new Vector2(680f, 50f));
         }
 
         // ---- Premiação ----
 
-        /// <summary>Página da Premiação: moedas grandes, saldo e, com anúncio disponível, "Dobrar moedas" em destaque.</summary>
+        /// <summary>Página da Premiação: moedas grandes e, embaixo, a tabela de moedas e o resto em fluxo.</summary>
         private void BuildPrize(RectTransform root)
         {
             prizePage = CreateRect(root, "Página Premiação", Vector2.zero, Vector2.zero);
-            prizeAmount = CreateText(prizePage, "Moedas", "+0", 120, FontStyle.Bold, HighlightColor, new Vector2(0f, PrizeAmountY), new Vector2(680f, 160f));
-            CreateText(prizePage, "Palavra moedas", Txt.Get("moedas"), 40, FontStyle.Bold, HighlightColor, new Vector2(0f, PrizeWordY), new Vector2(680f, 60f));
-            prizeBalance = CreateText(prizePage, "Saldo", string.Empty, 30, FontStyle.Normal, Color.white, new Vector2(0f, PrizeBalanceY), new Vector2(680f, 44f));
-            BuildSponsorLine(prizePage);
-            BuildChallengeNews(prizePage);
-            if (!Ads.RewardedAvailable || PlayerStats.CoinsDoubled) return;
-            doubleButton = OverlayUi.CreateButton(prizePage, "Dobrar moedas", "Dobrar moedas", new Vector2(0f, DoubleY), new Vector2(520f, 120f),
-                WatchDouble, ButtonStyle.Yellow);
-            var label = OverlayUi.Label(doubleButton);
-            if (label != null)
-            {
-                label.fontSize = 44;
-                label.resizeTextMaxSize = 44;
-                LocalizedText.Attach(label);
-            }
-            doubleHint = CreateText(prizePage, "Dobrar explicação",
-                Txt.Format("Assista a um anúncio e ganhe mais {0} moedas, o dobro do que esta partida pagou.", PlayerStats.CoinsEarned),
-                26, FontStyle.Normal, Color.white, new Vector2(0f, DoubleHintY), new Vector2(600f, 80f));
+            prizeAmount = CreateText(prizePage, "Moedas", "+0", 120, FontStyle.Bold, HighlightColor, new Vector2(0f, PrizeAmountY), new Vector2(680f, 150f));
+            CreateText(prizePage, "Palavra moedas", Txt.Get("moedas"), 40, FontStyle.Bold, HighlightColor, new Vector2(0f, PrizeWordY), new Vector2(680f, 50f));
+            LayoutPrize();
         }
 
+        /// <summary>Total da partida: moedas (com o dobro, se teve) e o bônus de patrocínio.</summary>
+        private static int PrizeTotal => PlayerStats.CoinsEarned + PlayerStats.SponsorBonus;
+
         /// <summary>
-        /// Linha do bônus de patrocínio embaixo do saldo: o que pagou ou, sem bônus ativo, quanto teria pago (para dar
-        /// vontade de ligar no Menu).
+        /// Monta (de novo, depois do Dobrar) a parte de baixo da Premiação, de cima para baixo com o mesmo vão: tabela de
+        /// moedas, Dobrar e explicação (se dá), desafios e a linha do torneio.
         /// </summary>
-        private void BuildSponsorLine(RectTransform page)
+        private void LayoutPrize()
         {
+            if (prizeFlow != null) Destroy(prizeFlow.gameObject);
+            prizeFlow = CreateRect(prizePage, "Fluxo", Vector2.zero, Vector2.zero);
+
             int baseCoins = PlayerStats.BaseCoins;
-            if (baseCoins <= 0) return;
-            bool paid = PlayerStats.SponsorBonus > 0;
-            string text = paid ? Txt.Format("Bônus de patrocínio: +{0}", PlayerStats.SponsorBonus)
-                : Txt.Format("Bônus diário não ativado (+{0})", Sponsorship.BonusFor(baseCoins));
-            CreateText(page, "Bônus de patrocínio", text, 28, FontStyle.Bold, paid ? HighlightColor : new Color(1f, 1f, 1f, 0.6f),
-                new Vector2(0f, SponsorLineY), new Vector2(680f, 40f));
+            var rows = new List<CoinTable.Row> { CoinTable.Line(Txt.Get("Partida"), CoinTable.Plus(baseCoins)) };
+            if (PlayerStats.CoinsDoubled)
+                rows.Add(CoinTable.Line(Txt.Get("Dobro (anúncio)"), CoinTable.Plus(PlayerStats.CoinsEarned - baseCoins)));
+            if (baseCoins > 0)
+                rows.Add(PlayerStats.SponsorBonus > 0 ? CoinTable.Line(Txt.Get("Bônus de patrocínio"), CoinTable.Plus(PlayerStats.SponsorBonus))
+                    : CoinTable.Dim(Txt.Get("Patrocínio (não ativado)"), "0"));
+            rows.Add(CoinTable.Separator());
+            rows.Add(CoinTable.Strong(Txt.Get("Total ganho"), CoinTable.Plus(PrizeTotal), HighlightColor, CoinTable.TotalColor));
+            rows.Add(CoinTable.Strong(Txt.Get("Saldo"), Shop.Coins.ToString(), Color.white, CoinTable.BalanceColor));
+            var table = CoinTable.Build(prizeFlow, PrizeTableTop, rows);
+            float y = PrizeTableTop - table.sizeDelta.y - FlowGap;
+
+            doubleButton = null;
+            doubleHint = null;
+            if (Ads.RewardedAvailable && !PlayerStats.CoinsDoubled)
+            {
+                doubleButton = OverlayUi.CreateButton(prizeFlow, "Dobrar moedas", "Dobrar moedas", new Vector2(0f, y - DoubleHeight * 0.5f),
+                    new Vector2(520f, DoubleHeight), WatchDouble, ButtonStyle.Yellow);
+                var label = OverlayUi.Label(doubleButton);
+                if (label != null)
+                {
+                    label.fontSize = 44;
+                    label.resizeTextMaxSize = 44;
+                    LocalizedText.Attach(label);
+                }
+                y -= DoubleHeight + 4f;
+                doubleHint = CreateText(prizeFlow, "Dobrar explicação",
+                    Txt.Format("Assista a um anúncio e ganhe mais {0} moedas, o dobro do que esta partida pagou.", PlayerStats.CoinsEarned),
+                    22, FontStyle.Normal, Color.white, new Vector2(0f, y - DoubleHintHeight * 0.5f), new Vector2(640f, DoubleHintHeight));
+                y -= DoubleHintHeight + FlowGap;
+            }
+
+            y = BuildChallengeNews(prizeFlow, y);
+            if (MatchSession.InTournamentMatch) BuildTournamentStatus(prizeFlow, y);
         }
 
-        /// <summary>
-        /// Premiação: até 3 linhas sobre os desafios da partida (dia da sequência fechado e desafios completos, com o
-        /// lembrete de pegar o prêmio na tela Desafios).
-        /// </summary>
-        private void BuildChallengeNews(RectTransform page)
+        /// <summary>Premiação: até 3 linhas sobre os desafios da partida, a partir de <paramref name="top"/>. Devolve onde o fluxo segue.</summary>
+        private float BuildChallengeNews(RectTransform page, float top)
         {
             var lines = new List<string>();
             if (Challenges.StreakJustReached > 0)
@@ -218,7 +238,8 @@ namespace FutebolDeBotao
             if (done.Count > 0) lines.Add(Txt.Get("Pegue o prêmio em Desafios, no Menu."));
             for (int i = 0; i < lines.Count; i++)
                 CreateText(page, "Desafios", lines[i], 24, FontStyle.Bold, i == lines.Count - 1 && done.Count > 0 ? Color.white : HighlightColor,
-                    new Vector2(0f, ChallengeNewsY - i * 34f), new Vector2(660f, 34f));
+                    new Vector2(0f, top - (i + 0.5f) * NewsLineHeight), new Vector2(660f, NewsLineHeight));
+            return lines.Count > 0 ? top - lines.Count * NewsLineHeight - FlowGap : top;
         }
 
         /// <summary>"Avançar" do Resultado: troca para a Premiação com os botões de seguir.</summary>
@@ -234,7 +255,7 @@ namespace FutebolDeBotao
             // Com o Dobrar na tela, ele é o destaque (amarelo) e o seguir fica verde.
             if (doubleButton != null && againButton != null) ButtonSkin.Apply(againButton, ButtonStyle.Green);
             SetNavigation(doubleButton, againButton, menuButton);
-            CountTo(PlayerStats.CoinsEarned);
+            CountTo(PrizeTotal);
         }
 
         private void CountTo(int target)
@@ -260,7 +281,6 @@ namespace FutebolDeBotao
         {
             shownCoins = coins;
             if (prizeAmount != null) prizeAmount.text = $"+{coins}";
-            if (prizeBalance != null) prizeBalance.text = Txt.Format("Saldo: {0}", balanceBefore + coins);
         }
 
         /// <summary>"Dobrar moedas": o anúncio com prêmio; assistido, o número sobe até o dobro e o botão some.</summary>
@@ -278,11 +298,11 @@ namespace FutebolDeBotao
                 }
                 watchedReward = true;
                 PlayerStats.DoubleCoins();
-                doubleButton.gameObject.SetActive(false);
-                if (doubleHint != null) doubleHint.gameObject.SetActive(false);
+                // Tabela com a linha do dobro (o Dobrar sai do fluxo).
+                LayoutPrize();
                 if (againButton != null) ButtonSkin.Apply(againButton, ButtonStyle.Yellow);
                 SetNavigation(null, againButton, menuButton);
-                CountTo(PlayerStats.CoinsEarned);
+                CountTo(PrizeTotal);
             }, "dobrar");
         }
 

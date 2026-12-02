@@ -7,7 +7,7 @@ namespace FutebolDeBotao
     /// <summary>
     /// Abre espaço para o banner do topo numa tela (Canvas do Menu e do Resultado): com o banner à mostra, a referência
     /// do CanvasScaler cresce na altura do banner (em telas baixas, como 16:9, tudo encolhe um pouco) e o conteúdo desce:
-    /// filhos esticados perdem essa altura em cima, os outros descem metade dela (o meio da área livre). O fundo
+    /// filhos esticados perdem essa altura em cima, os outros descem conforme a âncora (presos em cima, ela toda; no meio, metade; embaixo, nada). O fundo
     /// ("Fundo") continua na tela inteira. Sem banner, volta tudo como era. Confere a cada quadro (o banner do AdMob chega
     /// depois de abrir a tela).
     /// </summary>
@@ -81,7 +81,9 @@ namespace FutebolDeBotao
             {
                 if (rect == null) continue;
                 if (stretched) rect.offsetMax = offsetMax - new Vector2(0f, units);
-                else rect.anchoredPosition = position - new Vector2(0f, units * 0.5f);
+                // A área livre (abaixo do banner) perde a altura dele em cima: preso em cima desce tudo, no meio metade,
+                // preso embaixo fica onde está.
+                else rect.anchoredPosition = position - new Vector2(0f, units * rect.anchorMin.y);
             }
         }
     }

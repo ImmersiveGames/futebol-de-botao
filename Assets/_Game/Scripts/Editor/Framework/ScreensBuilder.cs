@@ -445,9 +445,13 @@ namespace FutebolDeBotao.Editor
             var result = canvas.gameObject.AddComponent<ResultScreen>();
 
             // O placar (botão e nome de cada time) e a tabela com os números da partida o ResultScreen monta ao abrir.
-            CreateText(canvas, "Título", "Fim de Jogo", 64, new Vector2(0f, 530f), new Vector2(680f, 110f), FontStyle.Bold);
-            var again = CreateButton(canvas, "Jogar de novo", "Jogar de novo", new Vector2(0f, -420f), new Vector2(420f, 90f), result.PlayAgain, ButtonStyle.Yellow);
-            var toMenu = CreateButton(canvas, "Menu", "Menu", new Vector2(0f, -530f), new Vector2(420f, 90f), result.BackToMenu, ButtonStyle.Red);
+            // Título preso em cima e os dois botões embaixo (mesmo vão de 20); o conteúdo das páginas fica no meio.
+            var resultTitle = CreateText(canvas, "Título", "Fim de Jogo", 64, new Vector2(0f, 530f), new Vector2(680f, 110f), FontStyle.Bold);
+            var again = CreateButton(canvas, "Jogar de novo", "Jogar de novo", new Vector2(0f, -430f), new Vector2(420f, 90f), result.PlayAgain, ButtonStyle.Yellow);
+            var toMenu = CreateButton(canvas, "Menu", "Menu", new Vector2(0f, -540f), new Vector2(420f, 90f), result.BackToMenu, ButtonStyle.Red);
+            AnchorVertically(resultTitle.rectTransform, 1f);
+            AnchorVertically((RectTransform)again.transform, 0f);
+            AnchorVertically((RectTransform)toMenu.transform, 0f);
             AddNavigator(canvas, toMenu, Item(again), Item(toMenu));
 
             var againRoute = AddRouteTrigger(canvas, "Ir para a Partida", matchRoute, "resultado.jogar_de_novo");

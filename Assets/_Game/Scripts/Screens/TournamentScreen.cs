@@ -65,7 +65,13 @@ namespace FutebolDeBotao
         private Button actionButton;
         private Text actionLabel;
         private MenuNavigator bracketNavigator;
-        private Text endName, endPosition, endCoins;
+        private Text endName, endPosition;
+        private RectTransform endMiddle, endMoney;
+        // Fim do torneio (720x1280 a partir do centro): título e nome presos em cima; troféu, colocação, tabela de moedas
+        // e a linha de pontos no meio; Dobrar, Ver chave e Menu presos embaixo, com o mesmo vão (20) entre eles.
+        private const float EndTableTop = 65f;
+        private const float EndInfoGap = 10f;
+        private const float EndInfoHeight = 56f;
         private Button doublePrize;
         private Image endTrophy;
 
@@ -519,16 +525,7 @@ namespace FutebolDeBotao
             }
             fireworks.enabled = champion;
 
-            var lines = new List<string> { Txt.Format("Moedas das partidas: +{0}", run.matchCoins) };
-            if (run.prize > 0) lines.Add(run.prizeDoubled ? Txt.Format("Prêmio em dobro: +{0}", run.prize * 2) : Txt.Format("Prêmio: +{0}", run.prize));
-            if (run.prize > 0 && !run.abandoned)
-                lines.Add(run.prizeBonus > 0 ? Txt.Format("Bônus de patrocínio: +{0}", run.prizeBonus)
-                    : Txt.Format("Bônus diário não ativado (+{0})", Sponsorship.BonusFor(run.prize)));
-            lines.Add(Txt.Format("Saldo: {0}", Shop.Coins));
-            lines.Add(Txt.Format("Pontos da semana: {0} ({1} torneios)", WeeklyRanking.Points, WeeklyRanking.Tournaments));
-            foreach (var song in Tournament.NewRadioSongs)
-                lines.Add(Txt.Format("Nova música no rádio: {0}!", Radio.NameOf(song)));
-            endCoins.text = string.Join("\n", lines);
+            BuildEndMoney(run);
             bool canDouble = Ads.RewardedAvailable && Tournament.CanDoublePrize;
             doublePrize.gameObject.SetActive(canDouble);
             doublePrize.interactable = true;
@@ -677,6 +674,32 @@ namespace FutebolDeBotao
             bracketNavigator.Configure(new[] { tabEntry, Entry(back), Entry(actionButton) }, back, 2);
         }
 
+        /// <summary>Tabela de moedas do fim (partidas, prêmio, patrocínio, total e saldo) e, embaixo, pontos da semana e músicas novas.</summary>
+        private void BuildEndMoney(SaveData.TournamentRun run)
+        {
+            if (endMoney != null) Destroy(endMoney.gameObject);
+            endMoney = CreateRect(endMiddle, "Moedas", Vector2.zero, Vector2.zero);
+
+            int prize = run.prizeDoubled ? run.prize * 2 : run.prize;
+            var rows = new List<CoinTable.Row> { CoinTable.Line(Txt.Get("Moedas das partidas"), CoinTable.Plus(run.matchCoins)) };
+            if (run.prize > 0)
+                rows.Add(CoinTable.Line(Txt.Get(run.prizeDoubled ? "Prêmio em dobro" : "Prêmio"), CoinTable.Plus(prize)));
+            if (run.prize > 0 && !run.abandoned)
+                rows.Add(run.prizeBonus > 0 ? CoinTable.Line(Txt.Get("Bônus de patrocínio"), CoinTable.Plus(run.prizeBonus))
+                    : CoinTable.Dim(Txt.Get("Patrocínio (não ativado)"), "0"));
+            rows.Add(CoinTable.Separator());
+            rows.Add(CoinTable.Strong(Txt.Get("Total ganho"), CoinTable.Plus(run.matchCoins + prize + run.prizeBonus), HighlightColor, CoinTable.TotalColor));
+            rows.Add(CoinTable.Strong(Txt.Get("Saldo"), Shop.Coins.ToString(), Color.white, CoinTable.BalanceColor));
+            var table = CoinTable.Build(endMoney, EndTableTop, rows);
+
+            var info = new List<string> { Txt.Format("Pontos da semana: {0} ({1} torneios)", WeeklyRanking.Points, WeeklyRanking.Tournaments) };
+            foreach (var song in Tournament.NewRadioSongs)
+                info.Add(Txt.Format("Nova música no rádio: {0}!", Radio.NameOf(song)));
+            float infoTop = EndTableTop - table.sizeDelta.y - EndInfoGap;
+            CreateText(endMoney, "Pontos e novidades", string.Join("\n", info), 24, FontStyle.Normal, new Color(1f, 1f, 1f, 0.85f),
+                new Vector2(0f, infoTop - EndInfoHeight * 0.5f), new Vector2(640f, EndInfoHeight));
+        }
+
         private void BuildEnd(RectTransform root)
         {
             var page = CreateRect(root, "Fim do torneio", Vector2.zero, Vector2.zero);
@@ -684,19 +707,21 @@ namespace FutebolDeBotao
             endPage = page.gameObject;
 
             endTitle = CreateText(page, "Título", "Fim do torneio", 56, FontStyle.Bold, Color.white, new Vector2(0f, 520f), new Vector2(680f, 100f));
-            endName = CreateText(page, "Torneio", "-", 34, FontStyle.Normal, Color.white, new Vector2(0f, 440f), new Vector2(680f, 60f));
-            var trophy = CreateRect(page, "Troféu", new Vector2(0f, 200f), new Vector2(320f, 320f));
+            endName = CreateText(page, "Torneio", "-", 34, FontStyle.Normal, Color.white, new Vector2(0f, 445f), new Vector2(680f, 50f));
+            // Bloco do meio: fica centrado (o topo e o fundo se afastam igual em telas mais altas).
+            endMiddle = CreateRect(page, "Meio", Vector2.zero, Vector2.zero);
+            var trophy = CreateRect(endMiddle, "Troféu", new Vector2(0f, 280f), new Vector2(260f, 260f));
             endTrophy = trophy.gameObject.AddComponent<Image>();
             endTrophy.preserveAspect = true;
             endTrophy.raycastTarget = false;
-            endPosition = CreateText(page, "Colocação", "-", 56, FontStyle.Bold, HighlightColor, new Vector2(0f, -20f), new Vector2(680f, 100f));
-            endCoins = CreateText(page, "Moedas", "-", 30, FontStyle.Normal, Color.white, new Vector2(0f, -150f), new Vector2(680f, 180f));
-            doublePrize = CreateButton(page, "Dobrar prêmio", "Dobrar", new Vector2(0f, -285f), new Vector2(420f, 70f), DoublePrize,
+            endPosition = CreateText(endMiddle, "Colocação", "-", 56, FontStyle.Bold, HighlightColor, new Vector2(0f, 115f), new Vector2(680f, 64f));
+            doublePrize = CreateButton(page, "Dobrar prêmio", "Dobrar prêmio", new Vector2(0f, -340f), new Vector2(420f, 80f), DoublePrize,
                 ButtonStyle.Yellow);
             LocalizedText.Attach(doublePrize.GetComponentInChildren<Text>());
 
-            var bracket = CreateButton(page, "Ver chave", "Ver chave", new Vector2(0f, -390f), new Vector2(420f, 90f), ShowBracket);
-            var toMenu = CreateButton(page, "Menu", "Menu", new Vector2(0f, -500f), new Vector2(420f, 90f), Back, ButtonStyle.Yellow);
+            var bracket = CreateButton(page, "Ver chave", "Ver chave", new Vector2(0f, -440f), new Vector2(420f, 80f), ShowBracket);
+            var toMenu = CreateButton(page, "Menu", "Menu", new Vector2(0f, -540f), new Vector2(420f, 80f), Back, ButtonStyle.Yellow);
+            UiKit.PinChildren(page, 400f, -300f);
             var navigator = page.gameObject.AddComponent<MenuNavigator>();
             bracketLabel = bracket.GetComponentInChildren<Text>();
             LocalizedText.Attach(toMenu.GetComponentInChildren<Text>());
