@@ -15,6 +15,14 @@ namespace FutebolDeBotao
     /// </summary>
     public sealed class SettingsScreen : MonoBehaviour
     {
+        // Distâncias a partir do topo do painel (negativo = para baixo) e o passo entre linhas e botões.
+        private const float TitleFromTop = -80f;
+        private const float FirstRowFromTop = -200f;
+        private const float Step = 90f;
+        /// <summary>Respiro a mais entre a última linha e o primeiro botão.</summary>
+        private const float SectionGap = 100f;
+        private const float ButtonHeight = 70f;
+        private const float BottomPadding = 55f;
         private static readonly Vector2 ReferenceResolution = new(720f, 1280f);
         private static readonly Color DimColor = new(0f, 0f, 0f, 0.6f);
         private static readonly Color PanelColor = new(0f, 0f, 0f, 0.85f);
@@ -171,14 +179,16 @@ namespace FutebolDeBotao
             dim.rectTransform.anchorMax = Vector2.one;
             dim.color = DimColor;
 
-            // Botões extras embaixo da política (Privacidade dos anúncios, Restaurar compras com loja): cada um cresce o
-            // painel 90 e sobe o resto 45.
+            // Tudo no mesmo passo (Step) de cima para baixo: título, 6 linhas, um respiro e os botões (política, os extras
+            // que existirem e Voltar). O painel tem a altura que isso pede.
             bool restoreShown = Purchases.Supported;
             bool adPrivacyShown = Ads.PrivacyOptionsRequired;
-            int extras = (restoreShown ? 1 : 0) + (adPrivacyShown ? 1 : 0);
-            // As linhas do joystick e do rádio contam como dois extras fixos.
-            float lift = 45f * (extras + 2);
-            var panel = CreateRect(root, "Painel", Vector2.zero, new Vector2(660f, 770f + 90f * (extras + 2)));
+            int buttons = 2 + (restoreShown ? 1 : 0) + (adPrivacyShown ? 1 : 0);
+            const int rows = 6;
+            float lastButton = FirstRowFromTop - Step * (rows - 1) - SectionGap - Step * (buttons - 1);
+            float height = -lastButton + ButtonHeight * 0.5f + BottomPadding;
+            float top = height * 0.5f;
+            var panel = CreateRect(root, "Painel", Vector2.zero, new Vector2(660f, height));
             var background = panel.gameObject.AddComponent<Image>();
             var panelSprite = ButtonArt.Find(ButtonSkin.HudPanelName);
             if (panelSprite != null)
@@ -188,20 +198,21 @@ namespace FutebolDeBotao
             }
             else background.color = PanelColor;
 
-            LocalizedText.Attach(CreateText(panel, "Título", "Configurações", 48, FontStyle.Bold, Color.white, new Vector2(0f, 305f + lift), new Vector2(600f, 80f)));
-            var language = CreateArrowRow(panel, "Idioma", 130f + lift, ChangeLanguage, out languageLabel);
-            var master = CreateArrowRow(panel, "Volume geral", 40f + lift, ChangeMaster, out masterLabel);
-            var music = CreateArrowRow(panel, "Música", -50f + lift, ChangeMusic, out musicLabel);
+            LocalizedText.Attach(CreateText(panel, "Título", "Configurações", 48, FontStyle.Bold, Color.white, new Vector2(0f, top + TitleFromTop), new Vector2(600f, 80f)));
+            float row = top + FirstRowFromTop;
+            var language = CreateArrowRow(panel, "Idioma", row, ChangeLanguage, out languageLabel);
+            var master = CreateArrowRow(panel, "Volume geral", row -= Step, ChangeMaster, out masterLabel);
+            var music = CreateArrowRow(panel, "Música", row -= Step, ChangeMusic, out musicLabel);
             radioOptions = Radio.Options();
             radioIndex = Mathf.Max(0, radioOptions.IndexOf(Radio.Choice));
-            var radio = CreateArrowRow(panel, "Rádio", -140f + lift, ChangeRadio, out radioLabel);
+            var radio = CreateArrowRow(panel, "Rádio", row -= Step, ChangeRadio, out radioLabel);
             radioHint = CreateText(panel, "Rádio: como liberar", string.Empty, 18, FontStyle.Normal, LabelColor,
-                new Vector2(ValueX, -185f + lift), new Vector2(ValueWidth + 40f, 22f));
-            var effects = CreateArrowRow(panel, "Efeitos", -230f + lift, ChangeEffects, out effectsLabel);
-            var joystick = CreateArrowRow(panel, "Joystick na tela", -320f + lift, ChangeJoystick, out joystickLabel);
-            float y = -415f + lift;
+                new Vector2(ValueX, row - Step * 0.5f), new Vector2(ValueWidth + 40f, 22f));
+            var effects = CreateArrowRow(panel, "Efeitos", row -= Step, ChangeEffects, out effectsLabel);
+            var joystick = CreateArrowRow(panel, "Joystick na tela", row -= Step, ChangeJoystick, out joystickLabel);
+            float y = row - SectionGap;
             var privacy = CreateButton(panel, "Política de privacidade", "Política de privacidade", new Vector2(0f, y),
-                new Vector2(460f, 70f), () => Application.OpenURL(PrivacyPolicyUrl), ButtonStyle.Brown);
+                new Vector2(460f, ButtonHeight), () => Application.OpenURL(PrivacyPolicyUrl), ButtonStyle.Brown);
             LocalizedText.Attach(privacy.GetComponentInChildren<Text>());
             var privacyEntry = privacy.gameObject.AddComponent<MenuEntry>();
             privacyEntry.Configure(privacy);
@@ -209,10 +220,10 @@ namespace FutebolDeBotao
             if (adPrivacyShown)
             {
                 // Europa, Reino Unido...: o jogador pode rever o consentimento dos anúncios a qualquer momento.
-                y -= 90f;
+                y -= Step;
                 Button adPrivacy = null;
                 adPrivacy = CreateButton(panel, "Privacidade dos anúncios", "Privacidade dos anúncios", new Vector2(0f, y),
-                    new Vector2(460f, 70f), () =>
+                    new Vector2(460f, ButtonHeight), () =>
                     {
                         adPrivacy.interactable = false;
                         Ads.ShowPrivacyOptions(() =>
@@ -227,8 +238,8 @@ namespace FutebolDeBotao
             }
             if (restoreShown)
             {
-                y -= 90f;
-                restoreButton = CreateButton(panel, "Restaurar compras", "Restaurar compras", new Vector2(0f, y), new Vector2(460f, 70f),
+                y -= Step;
+                restoreButton = CreateButton(panel, "Restaurar compras", "Restaurar compras", new Vector2(0f, y), new Vector2(460f, ButtonHeight),
                     RestorePurchases, ButtonStyle.Brown);
                 // Troca junto quando o idioma muda com a tela aberta (como os outros botões).
                 LocalizedText.Attach(restoreButton.GetComponentInChildren<Text>());
@@ -236,7 +247,7 @@ namespace FutebolDeBotao
                 restoreEntry.Configure(restoreButton);
                 entries.Add(restoreEntry);
             }
-            var back = CreateButton(panel, "Voltar", "Voltar", new Vector2(0f, -320f - lift), new Vector2(460f, 70f), Close, ButtonStyle.Red);
+            var back = CreateButton(panel, "Voltar", "Voltar", new Vector2(0f, y - Step), new Vector2(460f, ButtonHeight), Close, ButtonStyle.Red);
             LocalizedText.Attach(back.GetComponentInChildren<Text>());
             var backEntry = back.gameObject.AddComponent<MenuEntry>();
             backEntry.Configure(back);
