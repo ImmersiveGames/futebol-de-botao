@@ -85,9 +85,17 @@ namespace FutebolDeBotao
             // Subida: o risco da folha (os quadros do foguete em ciclo), com a ponta no ponto que sobe.
             var rocket = CreateImage("Foguete", Vector2.one * burstSize, color);
             rocket.rectTransform.localRotation = Quaternion.FromToRotation(Vector3.up, end - start);
-            PlaySound();
+            // O som dos fogos foi feito para tocar quando a folha começa (foguete subindo os quadros iniciais e estouro):
+            // toca esse tanto antes do fim da subida, para o estouro do som bater com o da tela.
+            float soundAt = Mathf.Max(0f, riseSeconds - RocketTipFromTop.Length * FrameSeconds);
+            bool played = false;
             for (float t = 0f; t < riseSeconds; t += Time.unscaledDeltaTime)
             {
+                if (!played && t >= soundAt)
+                {
+                    played = true;
+                    PlaySound();
+                }
                 int index = Mathf.FloorToInt(t / FrameSeconds) % rocketFrames.Length;
                 rocket.sprite = rocketFrames[index];
                 rocket.rectTransform.pivot = new Vector2(0.5f, (frameSize - RocketTipFromTop[index]) / frameSize);
@@ -96,6 +104,7 @@ namespace FutebolDeBotao
                 yield return null;
             }
             Destroy(rocket.gameObject);
+            if (!played) PlaySound();
 
             // Estouro: a animação da folha, com o ponto do estouro no fim da subida.
             var burst = CreateImage("Estouro", Vector2.one * burstSize, color);
