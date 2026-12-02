@@ -131,6 +131,9 @@ namespace FutebolDeBotao
             }
         }
 
+        /// <summary>O retângulo da mesa montada (para posicionar ou escalar).</summary>
+        public RectTransform Root => root;
+
         public void SetVisible(bool visible) => root.gameObject.SetActive(visible);
 
         private void AddPieces(Transform parent, List<TableTheme.Piece> pieces)

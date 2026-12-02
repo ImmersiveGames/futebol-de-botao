@@ -36,7 +36,6 @@ namespace FutebolDeBotao
         private static readonly Color StripeColor = new(1f, 1f, 1f, 0.06f);
         private const float TableRowTop = -120f;
         private const float TableRowSpacing = 72f;
-        private const float TablePreviewY = 150f;
         private const float TablePreviewTile = 32f;
         private const float RowSpacing = 80f;
         private const float LabelX = -200f;
@@ -402,7 +401,13 @@ namespace FutebolDeBotao
             // Aba Mesa: a mesa de casa montada e as setas de cada parte.
             var tablePage = CreatePage(root, "Aba Mesa");
             tabPages[TableTab] = tablePage.gameObject;
-            tablePreview = new TablePreview(tablePage, new Vector2(0f, TablePreviewY), TablePreviewTile, tableSprites);
+            // A mesa fica numa área esticada entre as abas e a primeira linha, e cresce para caber nela.
+            var tableArea = CreateRect(tablePage, "Área da mesa", Vector2.zero, new Vector2(680f, 0f));
+            UiKit.StretchVertical(tableArea, TabY - TabHeight * 0.5f - 12f, TableRowY(0) + TableRowSpacing * 0.5f + 8f);
+            tablePreview = new TablePreview(tableArea, Vector2.zero, TablePreviewTile, tableSprites);
+            var fit = tableArea.gameObject.AddComponent<ScaleToFit>();
+            fit.Target = tablePreview.Root;
+            fit.Fit();
             var tableEntry = CreateArrowRow(tablePage, "Mesa", TableRowY(0), ChangeTable, false, out tableLabel, out _, out _);
             var feltEntry = CreateArrowRow(tablePage, "Feltro", TableRowY(1), ChangeFelt, false, out feltLabel, out _, out _);
             var goalEntry = CreateArrowRow(tablePage, "Cor da trave", TableRowY(2), ChangeGoal, false, out goalLabel, out _, out goalRow);
