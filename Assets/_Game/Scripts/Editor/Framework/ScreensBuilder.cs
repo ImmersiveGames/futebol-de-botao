@@ -381,15 +381,20 @@ namespace FutebolDeBotao.Editor
 
             // Opções da partida (GDD), depois do modo; "Avançar" abre a Seleção de times
             var optionsPanel = CreateGroup(canvas, "Opções da partida");
-            CreateText(optionsPanel, "Título", "Opções da partida", 52, new Vector2(0f, 460f), new Vector2(680f, 90f), FontStyle.Bold);
-            var modeLabel = CreateText(optionsPanel, "Modo", "-", 30, new Vector2(0f, 390f), new Vector2(680f, 50f));
+            // Título e modo presos em cima, Voltar/Avançar embaixo; as linhas visíveis ficam num bloco centrado entre eles
+            // (o MenuScreen arruma, na ordem MenuScreen.OptionOrder).
+            var optionsTitle = CreateText(optionsPanel, "Título", "Opções da partida", 52, new Vector2(0f, 540f), new Vector2(680f, 90f), FontStyle.Bold);
+            var modeLabel = CreateText(optionsPanel, "Modo", "-", 30, new Vector2(0f, 470f), new Vector2(680f, 50f));
+            AnchorVertically(optionsTitle.rectTransform, 1f);
+            AnchorVertically(modeLabel.rectTransform, 1f);
             var kinds = (MatchOptionKind[])Enum.GetValues(typeof(MatchOptionKind));
             var values = new Text[kinds.Length];
             var rows = new RectTransform[kinds.Length];
             var optionItems = new List<MenuEntry>();
+            var rowItems = new MenuEntry[kinds.Length];
             for (int i = 0; i < kinds.Length; i++)
             {
-                float y = 300f - i * MenuScreen.OptionRowSpacing;
+                float y = MenuScreen.OptionFirstY - i * MenuScreen.OptionRowSpacing;
                 var row = CreateGroup(optionsPanel, MenuScreen.Label(kinds[i]));
                 rows[i] = (RectTransform)row;
                 var name = CreateText(row, "Nome", MenuScreen.Label(kinds[i]), 30, new Vector2(-170f, y), new Vector2(300f, 70f), FontStyle.Normal, TextAnchor.MiddleLeft);
@@ -400,10 +405,14 @@ namespace FutebolDeBotao.Editor
                 var item = row.gameObject.AddComponent<MenuEntry>();
                 item.Configure(null, previous, next, name.rectTransform, (RectTransform)previous.transform,
                     values[i].rectTransform, (RectTransform)next.transform);
-                optionItems.Add(item);
+                rowItems[i] = item;
             }
-            var optionsBack = CreateButton(optionsPanel, "Voltar", "Voltar", new Vector2(-140f, -530f), new Vector2(240f, 70f), menu.BackFromOptions, ButtonStyle.Red);
-            var optionsNext = CreateButton(optionsPanel, "Avançar", "Avançar", new Vector2(140f, -530f), new Vector2(240f, 70f), menu.ShowSelection, ButtonStyle.Yellow);
+            // Teclado/controle na mesma ordem da tela.
+            foreach (var kind in MenuScreen.OptionOrder) optionItems.Add(rowItems[(int)kind]);
+            var optionsBack = CreateButton(optionsPanel, "Voltar", "Voltar", new Vector2(-140f, -510f), new Vector2(260f, 80f), menu.BackFromOptions, ButtonStyle.Red);
+            var optionsNext = CreateButton(optionsPanel, "Avançar", "Avançar", new Vector2(140f, -510f), new Vector2(260f, 80f), menu.ShowSelection, ButtonStyle.Yellow);
+            AnchorVertically((RectTransform)optionsBack.transform, 0f);
+            AnchorVertically((RectTransform)optionsNext.transform, 0f);
             optionItems.Add(Item(optionsBack));
             optionItems.Add(Item(optionsNext));
             // Só o Jogador 1 mexe nas Opções.

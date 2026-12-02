@@ -37,7 +37,19 @@ namespace FutebolDeBotao
         private static readonly int[] Durations = { 3, 5, 8, 10 };
         private static readonly int[] ExtraTimes = { 0, 50, 100 };
         /// <summary>Distância entre as linhas das Opções; sem a Dificuldade, as de baixo sobem uma linha.</summary>
-        public const float OptionRowSpacing = 70f;
+        public const float OptionRowSpacing = 78f;
+        /// <summary>Altura em que a linha 0 é montada no Criar telas (as outras descem um passo cada).</summary>
+        public const float OptionFirstY = 300f;
+        /// <summary>Centro do bloco de linhas das Opções: meio do espaço entre o modo (base em ~445) e os botões (topo em ~-470).</summary>
+        private const float OptionsMiddleY = -15f;
+
+        /// <summary>Ordem das linhas nas Opções: no torneio/liga, o tamanho e os turnos vêm primeiro.</summary>
+        public static readonly MatchOptionKind[] OptionOrder =
+        {
+            MatchOptionKind.TournamentSize, MatchOptionKind.LeagueLegs, MatchOptionKind.Duration, MatchOptionKind.Difficulty,
+            MatchOptionKind.Discs, MatchOptionKind.Goalkeeper, MatchOptionKind.Touches, MatchOptionKind.GoalAfterWall,
+            MatchOptionKind.AimAssist, MatchOptionKind.Fouls, MatchOptionKind.ExtraTime, MatchOptionKind.Penalties, MatchOptionKind.Music
+        };
 
         [SerializeField] private MatchOptions defaults;
         [SerializeField] private RouteRequestTrigger matchRoute;
@@ -573,12 +585,14 @@ namespace FutebolDeBotao
         {
             bool vsAi = MatchSession.VsAi == true;
             bool tournamentSetup = MatchSession.TournamentSetup;
-            int slot = 0;
-            for (int i = 0; i < optionRows.Length; i++)
+            // Primeiro decide quais aparecem; depois põe uma embaixo da outra, com o bloco centrado.
+            var visible = new System.Collections.Generic.List<int>();
+            foreach (var kind in OptionOrder)
             {
+                int i = (int)kind;
+                if (i >= optionRows.Length) continue;
                 var row = optionRows[i];
                 if (row == null) continue;
-                var kind = (MatchOptionKind)i;
                 // Dificuldade só contra a IA; Pênaltis só com goleiro.
                 // Torneio: goleiro, prorrogação e pênaltis sempre ligados (não aparecem).
                 bool shown = kind != MatchOptionKind.Music &&
@@ -588,9 +602,15 @@ namespace FutebolDeBotao
                              (kind != MatchOptionKind.Penalties || MatchSession.Options(defaults).hasGoalkeeper) &&
                              !(tournamentSetup && kind is MatchOptionKind.Goalkeeper or MatchOptionKind.ExtraTime or MatchOptionKind.Penalties);
                 row.gameObject.SetActive(shown);
-                if (!shown) continue;
-                row.anchoredPosition = new Vector2(0f, (i - slot) * OptionRowSpacing);
-                slot++;
+                if (shown) visible.Add(i);
+            }
+            // As linhas foram montadas em OptionFirstY - índice * passo; aqui cada uma vai para o seu lugar no bloco.
+            float first = OptionsMiddleY + (visible.Count - 1) * OptionRowSpacing * 0.5f;
+            for (int slot = 0; slot < visible.Count; slot++)
+            {
+                int i = visible[slot];
+                float built = OptionFirstY - i * OptionRowSpacing;
+                optionRows[i].anchoredPosition = new Vector2(0f, first - slot * OptionRowSpacing - built);
             }
         }
 
