@@ -548,10 +548,10 @@ namespace FutebolDeBotao
             statementScroll.scrollSensitivity = 30f;
         }
 
-        /// <summary>Botão do patrocínio: aparece onde há anúncio com prêmio; o pop-up diz quantos faltam hoje.</summary>
+        /// <summary>Botão do patrocínio: aparece onde há anúncio com prêmio (ou com o bônus ativo).</summary>
         private void RefreshSponsor()
         {
-            bool shown = Ads.RewardedAvailable;
+            bool shown = Ads.RewardedAvailable || Sponsorship.Active;
             if (sponsorButton.gameObject.activeSelf != shown)
             {
                 sponsorButton.gameObject.SetActive(shown);
@@ -560,29 +560,11 @@ namespace FutebolDeBotao
             sponsorButton.interactable = true;
         }
 
-        /// <summary>"Patrocínio": o pop-up explica e, se o jogador topar, mostra o anúncio com prêmio.</summary>
-        private void SellSponsor()
+        /// <summary>"Patrocínio": o pop-up do bônus (progresso dos anúncios ou o tempo que falta).</summary>
+        private void SellSponsor() => SponsorDialog.Open(() =>
         {
-            int left = Sponsorship.RemainingToday;
-            if (left <= 0)
-            {
-                MessageDialog.Open(Txt.Get("Patrocínio"), Txt.Get("Os patrocinadores de hoje já fecharam negócio. Volte amanhã para vender mais!"),
-                    Txt.Get("OK"), null);
-                return;
-            }
-            string message = Txt.Format("Um patrocinador quer estampar a marca dele no seu time! Assista a um anúncio e ganhe {0} moedas.", Sponsorship.Reward)
-                             + "\n\n" + Txt.Format("Até {0} patrocínios por dia. Hoje ainda dá: {1}.", Sponsorship.PerDay, left);
-            MessageDialog.Open(Txt.Get("Patrocínio"), message, Txt.Get("Assistir"), Watch, Txt.Get("Agora não"));
-        }
-
-        private void Watch()
-        {
-            sponsorButton.interactable = false;
-            Sponsorship.Sell(_ =>
-            {
-                if (this != null && isActiveAndEnabled) RefreshFinance();
-            });
-        }
+            if (this != null && isActiveAndEnabled) RefreshFinance();
+        });
 
         /// <summary>Linha do resumo: rótulo à esquerda (recuado nas origens) e valor à direita.</summary>
         private Text SummaryRow(Transform parent, string label, float y, bool indent, Color color)

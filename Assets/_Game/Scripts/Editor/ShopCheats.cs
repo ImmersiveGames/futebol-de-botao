@@ -29,6 +29,28 @@ namespace FutebolDeBotao.Editor
             Debug.Log("[Loja] Compras apagadas.");
         }
 
+        [MenuItem("Futebol de Botão/Teste/Patrocínio: zerar bônus e progresso")]
+        private static void ClearSponsor()
+        {
+            var ads = GameSave.Data.ads ??= new SaveData.AdsData();
+            ads.sponsorProgress = 0;
+            ads.sponsorBonusUntil = 0;
+            GameSave.Save("teste: patrocínio");
+            Debug.Log("[Patrocínio] Bônus e progresso zerados.");
+        }
+
+        [MenuItem("Futebol de Botão/Teste/Patrocínio: bônus acabando (1 min)")]
+        private static void SponsorEnding()
+        {
+            var ads = GameSave.Data.ads ??= new SaveData.AdsData();
+            ads.sponsorProgress = 0;
+            ads.sponsorBonusUntil = System.DateTime.UtcNow.AddMinutes(1).Ticks;
+            GameSave.Save("teste: patrocínio");
+            Debug.Log("[Patrocínio] Bônus ativo por mais 1 minuto.");
+        }
+
+        [MenuItem("Futebol de Botão/Teste/Patrocínio: zerar bônus e progresso", true)]
+        [MenuItem("Futebol de Botão/Teste/Patrocínio: bônus acabando (1 min)", true)]
         [MenuItem("Futebol de Botão/Teste/Dar 100 moedas", true)]
         [MenuItem("Futebol de Botão/Teste/Zerar moedas", true)]
         [MenuItem("Futebol de Botão/Teste/Zerar compras", true)]

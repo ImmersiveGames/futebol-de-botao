@@ -69,6 +69,7 @@ namespace FutebolDeBotao
                     ? run.position == 1 ? Txt.Get("Prêmio da liga (campeão)") : Txt.Format("Prêmio da liga ({0}º lugar)", run.position)
                     : run.position == 1 ? Txt.Get("Prêmio do torneio (campeão)") : Txt.Format("Prêmio do torneio ({0}º lugar)", run.position);
                 Finance.Earn(FinanceSource.Tournament, text, run.prize);
+                run.prizeBonus = Sponsorship.Pay(run.prize);
             }
             GameAnalytics.Log("tournament_end", ("teams", (long)config.TeamCount),
                 ("format", config.format.ToString().ToLowerInvariant()),

@@ -109,9 +109,13 @@ namespace FutebolDeBotao
             public bool adsRemoved;
             /// <summary>Saídas do Resultado desde o último anúncio entre partidas.</summary>
             public int matchesSinceInterstitial;
-            /// <summary>Dia ("yyyy-MM-dd") e quantos patrocínios já foram vendidos nele.</summary>
+            /// <summary>Antigo (até a 1.0.1): dia e patrocínios vendidos nele (5 moedas cada). Não é mais usado.</summary>
             public string sponsorDay;
             public int sponsorsToday;
+            /// <summary>Anúncios de patrocínio assistidos para o próximo bônus (<see cref="Sponsorship"/>).</summary>
+            public int sponsorProgress;
+            /// <summary>Fim do bônus de patrocínio (DateTime.UtcNow.Ticks); 0 = nunca ligou.</summary>
+            public long sponsorBonusUntil;
         }
 
         [Serializable]
@@ -390,6 +394,8 @@ namespace FutebolDeBotao
             public int prize;
             /// <summary>O prêmio foi dobrado com o anúncio (versão 11); <see cref="prize"/> continua o valor de uma vez.</summary>
             public bool prizeDoubled;
+            /// <summary>Bônus de patrocínio pago sobre o prêmio final (0 = sem bônus ativo no fim).</summary>
+            public int prizeBonus;
         }
 
         /// <summary>Um jogo da chave. O mandante é o de cima (<see cref="home"/>).</summary>

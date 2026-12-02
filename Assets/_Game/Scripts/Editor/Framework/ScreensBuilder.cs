@@ -240,23 +240,44 @@ namespace FutebolDeBotao.Editor
             CreateFieldBackground(canvas);
             var menu = canvas.gameObject.AddComponent<MenuScreen>();
 
-            // Primeira tela do Menu: o título, o ícone e o logo da Immersive como na Abertura e, embaixo, Jogar, Meu time,
-            // Loja, Configurações e Sair (Estatísticas fica na aba Carreira do Meu time).
+            // Primeira tela do Menu (wireframe de 02/12): logo do jogo com o nome ao lado; grade com Meu time, Loja e
+            // Configurações, Desafios, Ranking e Conquistas (os pequenos só com ícone); Patrocínio acima do Jogar grande;
+            // Sair embaixo. Versão e logo da Immersive nos cantos de baixo. Estatísticas fica na aba Carreira do Meu time.
             var modePanel = CreateGroup(canvas, "Como jogar");
-            CreateText(modePanel, "Título", GameTitle, 72, new Vector2(0f, 160f), new Vector2(680f, 120f), FontStyle.Bold);
-            var menuButton = new Vector2(420f, 80f);
-            var play = CreateButton(modePanel, "Jogar", "Jogar", new Vector2(0f, -100f), menuButton, menu.ShowPlay, ButtonStyle.Yellow);
-            // Desafios em laranja, logo abaixo do Jogar, para chamar atenção (bolinha de aviso posta pelo MenuScreen).
-            var challengesButton = CreateButton(modePanel, "Desafios", "Desafios", new Vector2(0f, -190f), menuButton, menu.ShowChallenges, ButtonStyle.Orange);
-            var profileButton = CreateButton(modePanel, "Meu time", "Meu time", new Vector2(0f, -280f), menuButton, menu.ShowProfile, ButtonStyle.Green);
-            var shopButton = CreateButton(modePanel, "Loja", "Loja", new Vector2(0f, -370f), menuButton, menu.ShowShop, ButtonStyle.Green);
-            var settingsButton = CreateButton(modePanel, "Configurações", "Configurações", new Vector2(0f, -460f), menuButton, menu.ShowSettings, ButtonStyle.Green);
-            var quit = CreateButton(modePanel, "Sair", "Sair", new Vector2(0f, -550f), menuButton, menu.QuitApp, ButtonStyle.Red);
+            CreateGameLogo(modePanel, new Vector2(-230f, 470f), new Vector2(220f, 220f));
+            CreateText(modePanel, "Título", GameTitle, 80, new Vector2(100f, 470f), new Vector2(440f, 130f), FontStyle.Bold);
+            var wide = new Vector2(385f, 110f);
+            var square = new Vector2(110f, 110f);
+            const float wideX = -132.5f, firstIconX = 140f, secondIconX = 270f, firstRowY = 290f, secondRowY = 165f;
+            var profileButton = CreateButton(modePanel, "Meu time", "Meu time", new Vector2(wideX, firstRowY), wide, menu.ShowProfile, ButtonStyle.Green);
+            var shopButton = CreateButton(modePanel, "Loja", string.Empty, new Vector2(firstIconX, firstRowY), square, menu.ShowShop, ButtonStyle.Green);
+            var settingsButton = CreateButton(modePanel, "Configurações", string.Empty, new Vector2(secondIconX, firstRowY), square, menu.ShowSettings,
+                ButtonStyle.Green);
+            // Desafios em laranja, para chamar atenção (bolinha de aviso posta pelo MenuScreen).
+            var challengesButton = CreateButton(modePanel, "Desafios", "Desafios", new Vector2(wideX, secondRowY), wide, menu.ShowChallenges,
+                ButtonStyle.Orange);
+            var rankingButton = CreateButton(modePanel, "Ranking", string.Empty, new Vector2(firstIconX, secondRowY), square, menu.ShowRanking,
+                ButtonStyle.Green);
+            var achievementsButton = CreateButton(modePanel, "Conquistas", string.Empty, new Vector2(secondIconX, secondRowY), square,
+                menu.ShowAchievements, ButtonStyle.Green);
+            // Patrocínio: os textos (título e linha de baixo) o MenuScreen escreve e atualiza.
+            var sponsorButton = CreateButton(modePanel, "Patrocínio", "Patrocínio", new Vector2(0f, -20f), new Vector2(520f, 150f), menu.ShowSponsor,
+                ButtonStyle.Blue);
+            var play = CreateButton(modePanel, "Jogar", "Jogar", new Vector2(0f, -200f), new Vector2(520f, 170f), menu.ShowPlay, ButtonStyle.Yellow);
+            var playLabel = play.GetComponentInChildren<Text>();
+            playLabel.fontSize = 58;
+            TextFit.Shrink(playLabel);
+            var quit = CreateButton(modePanel, "Sair", "Sair", new Vector2(0f, -500f), new Vector2(420f, 90f), menu.QuitApp, ButtonStyle.Red);
             quit.gameObject.AddComponent<HideOnWeb>();
             menu.SetChallengesButton(challengesButton);
-            AddNavigator(modePanel, null, Item(play), Item(challengesButton), Item(profileButton), Item(shopButton), Item(settingsButton), Item(quit));
+            menu.SetMenuButtons(sponsorButton, shopButton, settingsButton, rankingButton, achievementsButton);
+            // Começa no Jogar (o 8º da lista).
+            modePanel.gameObject.AddComponent<MenuNavigator>().Configure(new[]
+            {
+                Item(profileButton), Item(shopButton), Item(settingsButton), Item(challengesButton), Item(rankingButton),
+                Item(achievementsButton), Item(sponsorButton), Item(play), Item(quit)
+            }, null, 7);
             CreateStudioLogo(modePanel);
-            CreateGameLogo(modePanel);
 
             // Jogar: Torneio, Liga, Partida única (contra a IA) ou Dois jogadores; Voltar volta à primeira tela.
             var playPanel = CreateGroup(canvas, "Jogar");
@@ -629,13 +650,15 @@ namespace FutebolDeBotao.Editor
         }
 
         /// <summary>Ícone do jogo acima do título (Abertura e primeira tela do Menu).</summary>
-        private static void CreateGameLogo(Transform canvas)
+        private static void CreateGameLogo(Transform canvas) => CreateGameLogo(canvas, new Vector2(0f, 380f), new Vector2(400f, 400f));
+
+        private static void CreateGameLogo(Transform canvas, Vector2 position, Vector2 size)
         {
             var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(GameLogoPath);
             if (sprite == null) return;
             var go = new GameObject("Logo do jogo", typeof(RectTransform));
             go.transform.SetParent(canvas, false);
-            Place((RectTransform)go.transform, new Vector2(0f, 380f), new Vector2(400f, 400f));
+            Place((RectTransform)go.transform, position, size);
             var image = go.AddComponent<Image>();
             image.sprite = sprite;
             image.raycastTarget = false;

@@ -26,7 +26,7 @@ namespace FutebolDeBotao
     }
 
     /// <summary>
-    /// Menu: a primeira tela tem Jogar, Meu time, Loja, Configurações e Sair (Estatísticas na aba Carreira do Meu time). Jogar abre a escolha entre Torneio, Liga, Partida única
+    /// Menu: a primeira tela tem Meu time, Loja, Configurações, Desafios, Ranking, Conquistas, Patrocínio, Jogar e Sair (Estatísticas na aba Carreira do Meu time). Jogar abre a escolha entre Torneio, Liga, Partida única
     /// (contra a IA), Dois jogadores e Tutorial. O Torneio (e a Liga) continua o guardado ou monta um novo (Controles, Opções do torneio e a
     /// chave, <see cref="TournamentScreen"/>); nas outras, escolhido o modo, abre os Controles (só com mais de um dispositivo), as Opções da partida (com a dificuldade da IA só em Um jogador), depois a Seleção de times, e
     /// "Jogar" põe os jogadores na sessão e pede a Route da Partida.
@@ -71,6 +71,11 @@ namespace FutebolDeBotao
         [Tooltip("Botão Desafios da primeira tela (ganha a bolinha de aviso quando há prêmio para pegar).")]
         [SerializeField] private Button challengesButton;
 
+        [Tooltip("Patrocínio da primeira tela (textos e bônus atualizados pelo MenuScreen).")]
+        [SerializeField] private Button sponsorButton;
+        [Tooltip("Botões só com ícone da primeira tela: Loja, Configurações, Ranking e Conquistas.")]
+        [SerializeField] private Button[] iconButtons = new Button[0];
+
         [Tooltip("Pergunta \"Quer aprender a jogar?\" no primeiro Jogar (Sim abre o tutorial).")]
         [SerializeField] private GameObject tutorialAsk;
 
@@ -110,6 +115,8 @@ namespace FutebolDeBotao
             BannerSpace.Attach(this);
             CreateVersionLabel();
             CreateChallengesBadge();
+            CreateMenuIcons();
+            CreateSponsorTexts();
             Challenges.Changed += UpdateChallengesBadge;
         }
 
@@ -134,6 +141,119 @@ namespace FutebolDeBotao
             var rect = text.rectTransform;
             rect.anchorMin = rect.anchorMax = rect.pivot = Vector2.zero;
             rect.anchoredPosition = new Vector2(14f, 10f);
+        }
+
+        // ---- Patrocínio, Ranking e Conquistas ----
+
+        private Text sponsorTitle, sponsorLine;
+        private float sponsorRefresh;
+
+        public void SetMenuButtons(Button sponsor, Button shop, Button settings, Button ranking, Button achievements)
+        {
+            sponsorButton = sponsor;
+            iconButtons = new[] { shop, settings, ranking, achievements };
+        }
+
+        /// <summary>"Patrocínio": o pop-up do bônus (progresso dos 3 anúncios ou o tempo que falta).</summary>
+        public void ShowSponsor() => SponsorDialog.Open(RefreshSponsor);
+
+        /// <summary>Coroa: o ranking semanal do Play Games (entra antes, se precisar).</summary>
+        public void ShowRanking() => OpenPlayGames(PlayGames.ShowLeaderboard);
+
+        /// <summary>Troféu: as conquistas do Play Games (entra antes, se precisar).</summary>
+        public void ShowAchievements() => OpenPlayGames(PlayGames.ShowAchievements);
+
+        private static void OpenPlayGames(System.Action show)
+        {
+            const string title = "Google Play Games";
+            if (!PlayGames.Supported)
+            {
+                MessageDialog.Open(title, Txt.Get("O Play Games não está disponível neste aparelho."), Txt.Get("OK"), null);
+                return;
+            }
+            if (PlayGames.SignedIn)
+            {
+                show();
+                return;
+            }
+            PlayGames.SignIn(true, ok =>
+            {
+                if (ok) show();
+                else MessageDialog.Open(title, Txt.Get("Não deu para entrar"), Txt.Get("OK"), null);
+            });
+        }
+
+        /// <summary>Ícones dos botões pequenos (provisórios até a arte; ver <see cref="MenuIcons"/>).</summary>
+        private void CreateMenuIcons()
+        {
+            if (iconButtons == null) return;
+            string[] names = { MenuIcons.Shop, MenuIcons.Settings, MenuIcons.Ranking, MenuIcons.Achievements };
+            for (int i = 0; i < iconButtons.Length && i < names.Length; i++)
+            {
+                var button = iconButtons[i];
+                var sprite = MenuIcons.Get(names[i]);
+                if (button == null || sprite == null) continue;
+                var rect = (RectTransform)button.transform;
+                float size = Mathf.Min(rect.rect.width, rect.rect.height) * 0.6f;
+                var icon = UiKit.CreateImage(button.transform, "Ícone", sprite, Color.white, new Vector2(0f, 4f), new Vector2(size, size));
+                icon.preserveAspect = true;
+                icon.raycastTarget = false;
+            }
+        }
+
+        /// <summary>O texto do botão vira o título (em cima) e ganha uma linha embaixo.</summary>
+        private void CreateSponsorTexts()
+        {
+            if (sponsorButton == null) return;
+            sponsorTitle = OverlayUi.Label(sponsorButton);
+            if (sponsorTitle == null) return;
+            var localized = sponsorTitle.GetComponent<LocalizedText>();
+            if (localized != null) Destroy(localized);
+            sponsorTitle.fontSize = 40;
+            TextFit.Shrink(sponsorTitle);
+            var top = sponsorTitle.rectTransform;
+            top.anchorMin = new Vector2(0f, 0.48f);
+            top.anchorMax = new Vector2(1f, 1f);
+            top.offsetMin = new Vector2(16f, 0f);
+            top.offsetMax = new Vector2(-16f, -14f);
+            sponsorLine = UiKit.CreateText(sponsorButton.transform, "Linha de baixo", string.Empty, 30, FontStyle.Normal, sponsorTitle.color,
+                Vector2.zero, Vector2.zero, shadow: false);
+            TextFit.Shrink(sponsorLine);
+            sponsorLine.raycastTarget = false;
+            var bottom = sponsorLine.rectTransform;
+            bottom.anchorMin = new Vector2(0f, 0.12f);
+            bottom.anchorMax = new Vector2(1f, 0.5f);
+            bottom.offsetMin = new Vector2(16f, 0f);
+            bottom.offsetMax = new Vector2(-16f, 0f);
+            RefreshSponsor();
+        }
+
+        private void Update()
+        {
+            if (sponsorButton == null || !modePanel.activeInHierarchy) return;
+            sponsorRefresh -= Time.unscaledDeltaTime;
+            if (sponsorRefresh <= 0f) RefreshSponsor();
+        }
+
+        /// <summary>Some sem anúncio com prêmio (web); senão "Patrocínio n/3" ou "Bônus +50% ativo" com o tempo que falta.</summary>
+        private void RefreshSponsor()
+        {
+            sponsorRefresh = 1f;
+            if (sponsorButton == null || sponsorTitle == null || sponsorLine == null) return;
+            bool active = Sponsorship.Active;
+            bool shown = active || Ads.RewardedAvailable;
+            if (sponsorButton.gameObject.activeSelf != shown) sponsorButton.gameObject.SetActive(shown);
+            if (!shown) return;
+            if (active)
+            {
+                sponsorTitle.text = Txt.Format("Bônus +{0}% ativo", Sponsorship.BonusPercent);
+                sponsorLine.text = Txt.Format("termina em {0}", Sponsorship.TimeLeftText());
+            }
+            else
+            {
+                sponsorTitle.text = Txt.Format("Patrocínio  {0}/{1}", Sponsorship.Progress, Sponsorship.Needed);
+                sponsorLine.text = Txt.Format("+{0}% de moedas por {1}h", Sponsorship.BonusPercent, Sponsorship.BonusHours);
+            }
         }
 
         // ---- Desafios ----

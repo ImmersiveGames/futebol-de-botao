@@ -19,6 +19,12 @@ namespace FutebolDeBotao
         /// <summary>Moedas que a última partida pagou (para a tela de Resultado); 0 = nenhuma.</summary>
         public static int CoinsEarned { get; private set; }
 
+        /// <summary>Prêmio base da última partida (sem o Dobrar e sem o bônus de patrocínio).</summary>
+        public static int BaseCoins { get; private set; }
+
+        /// <summary>Bônus de patrocínio pago na última partida (0 = bônus não estava ativo).</summary>
+        public static int SponsorBonus { get; private set; }
+
         /// <summary>As moedas da última partida já foram dobradas com o anúncio (só uma vez por partida).</summary>
         public static bool CoinsDoubled { get; private set; }
 
@@ -47,6 +53,8 @@ namespace FutebolDeBotao
         {
             NewRecord = 0;
             CoinsEarned = 0;
+            BaseCoins = 0;
+            SponsorBonus = 0;
             CoinsDoubled = false;
             Challenges.BeginMatch();
             if (MatchSession.VsAi != true) return;
@@ -144,6 +152,8 @@ namespace FutebolDeBotao
             bool tournament = MatchSession.InTournamentMatch;
             Finance.Earn(tournament ? FinanceSource.Tournament : FinanceSource.Match,
                 Finance.MatchText(level, outcome, tournament, walkover), coins);
+            BaseCoins = coins;
+            SponsorBonus = Sponsorship.Pay(coins);
             GameSave.Save("fim da partida");
             return true;
         }

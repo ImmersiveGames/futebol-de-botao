@@ -505,6 +505,9 @@ namespace FutebolDeBotao
 
             var lines = new List<string> { Txt.Format("Moedas das partidas: +{0}", run.matchCoins) };
             if (run.prize > 0) lines.Add(run.prizeDoubled ? Txt.Format("Prêmio em dobro: +{0}", run.prize * 2) : Txt.Format("Prêmio: +{0}", run.prize));
+            if (run.prize > 0 && !run.abandoned)
+                lines.Add(run.prizeBonus > 0 ? Txt.Format("Bônus de patrocínio: +{0}", run.prizeBonus)
+                    : Txt.Format("Bônus diário não ativado (+{0})", Sponsorship.BonusFor(run.prize)));
             lines.Add(Txt.Format("Saldo: {0}", Shop.Coins));
             lines.Add(Txt.Format("Pontos da semana: {0} ({1} torneios)", WeeklyRanking.Points, WeeklyRanking.Tournaments));
             foreach (var song in Tournament.NewRadioSongs)
@@ -671,7 +674,7 @@ namespace FutebolDeBotao
             endTrophy.preserveAspect = true;
             endTrophy.raycastTarget = false;
             endPosition = CreateText(page, "Colocação", "-", 56, FontStyle.Bold, HighlightColor, new Vector2(0f, -20f), new Vector2(680f, 100f));
-            endCoins = CreateText(page, "Moedas", "-", 32, FontStyle.Normal, Color.white, new Vector2(0f, -160f), new Vector2(680f, 150f));
+            endCoins = CreateText(page, "Moedas", "-", 30, FontStyle.Normal, Color.white, new Vector2(0f, -150f), new Vector2(680f, 180f));
             doublePrize = CreateButton(page, "Dobrar prêmio", "Dobrar", new Vector2(0f, -285f), new Vector2(420f, 70f), DoublePrize,
                 ButtonStyle.Yellow);
             LocalizedText.Attach(doublePrize.GetComponentInChildren<Text>());

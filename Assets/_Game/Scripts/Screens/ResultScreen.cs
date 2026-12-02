@@ -28,6 +28,7 @@ namespace FutebolDeBotao
         private const float PrizeAmountY = 300f;
         private const float PrizeWordY = 185f;
         private const float PrizeBalanceY = 120f;
+        private const float SponsorLineY = 60f;
         private const float DoubleY = -60f;
         private const float DoubleHintY = -160f;
         private const float CountSeconds = 0.8f;
@@ -170,6 +171,7 @@ namespace FutebolDeBotao
             prizeAmount = CreateText(prizePage, "Moedas", "+0", 120, FontStyle.Bold, HighlightColor, new Vector2(0f, PrizeAmountY), new Vector2(680f, 160f));
             CreateText(prizePage, "Palavra moedas", Txt.Get("moedas"), 40, FontStyle.Bold, HighlightColor, new Vector2(0f, PrizeWordY), new Vector2(680f, 60f));
             prizeBalance = CreateText(prizePage, "Saldo", string.Empty, 30, FontStyle.Normal, Color.white, new Vector2(0f, PrizeBalanceY), new Vector2(680f, 44f));
+            BuildSponsorLine(prizePage);
             BuildChallengeNews(prizePage);
             if (!Ads.RewardedAvailable || PlayerStats.CoinsDoubled) return;
             doubleButton = OverlayUi.CreateButton(prizePage, "Dobrar moedas", "Dobrar moedas", new Vector2(0f, DoubleY), new Vector2(520f, 120f),
@@ -184,6 +186,21 @@ namespace FutebolDeBotao
             doubleHint = CreateText(prizePage, "Dobrar explicação",
                 Txt.Format("Assista a um anúncio e ganhe mais {0} moedas, o dobro do que esta partida pagou.", PlayerStats.CoinsEarned),
                 26, FontStyle.Normal, Color.white, new Vector2(0f, DoubleHintY), new Vector2(600f, 80f));
+        }
+
+        /// <summary>
+        /// Linha do bônus de patrocínio embaixo do saldo: o que pagou ou, sem bônus ativo, quanto teria pago (para dar
+        /// vontade de ligar no Menu).
+        /// </summary>
+        private void BuildSponsorLine(RectTransform page)
+        {
+            int baseCoins = PlayerStats.BaseCoins;
+            if (baseCoins <= 0) return;
+            bool paid = PlayerStats.SponsorBonus > 0;
+            string text = paid ? Txt.Format("Bônus de patrocínio: +{0}", PlayerStats.SponsorBonus)
+                : Txt.Format("Bônus diário não ativado (+{0})", Sponsorship.BonusFor(baseCoins));
+            CreateText(page, "Bônus de patrocínio", text, 28, FontStyle.Bold, paid ? HighlightColor : new Color(1f, 1f, 1f, 0.6f),
+                new Vector2(0f, SponsorLineY), new Vector2(680f, 40f));
         }
 
         /// <summary>
