@@ -227,6 +227,8 @@ namespace FutebolDeBotao.Editor
 
             var trigger = AddRouteTrigger(canvas, "Ir para o Menu", menuRoute, "abertura.menu");
             canvas.gameObject.AddComponent<TitleScreen>().Configure(trigger, prompt);
+            // Fogos de artifício atrás do título (camada montada ao abrir).
+            canvas.gameObject.AddComponent<TitleFireworks>().Configure(AudioBuilder.LoadSfx("fogos"));
 
             AudioBuilder.AddRouteMusic(null, AudioBuilder.MenuMusic, Load<RouteAsset>(ownRoute));
             EditorSceneManager.SaveScene(scene, TitleScenePath);

@@ -250,6 +250,9 @@ namespace FutebolDeBotao.Editor
 
         private static T LoadCue<T>(string clipName) where T : AudioCueAsset => AssetDatabase.LoadAssetAtPath<T>(CuePath(clipName));
 
+        /// <summary>Cue de efeito pelo nome do som (para outras telas, como os fogos da Abertura).</summary>
+        public static AudioSfxCueAsset LoadSfx(string clipName) => LoadCue<AudioSfxCueAsset>(clipName);
+
         /// <summary>Audio Runtime no Persistent Content: toca a música entre as telas e os sons da partida.</summary>
         private static bool SetupPersistentContent(AudioDefaultsAsset defaults)
         {
