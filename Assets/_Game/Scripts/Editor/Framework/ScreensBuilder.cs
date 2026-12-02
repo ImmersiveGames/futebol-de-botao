@@ -294,18 +294,39 @@ namespace FutebolDeBotao.Editor
             }, null, 7);
             CreateStudioLogo(modePanel);
 
-            // Jogar: Torneio, Liga, Partida única (contra a IA) ou Dois jogadores; Voltar volta à primeira tela.
+            // Jogar (02/12, mesma base do Menu): logo e nome presos em cima; Tutorial, Partida única, Torneio, Liga e Dois
+            // jogadores no meio; Voltar preso embaixo (no lugar do Sair).
             var playPanel = CreateGroup(canvas, "Jogar");
-            CreateText(playPanel, "Título", GameTitle, 72, new Vector2(0f, 160f), new Vector2(680f, 120f), FontStyle.Bold);
-            var tournamentButton = CreateButton(playPanel, "Torneio", "Torneio", new Vector2(0f, -10f), new Vector2(420f, 90f), menu.PlayTournament, ButtonStyle.Yellow);
-            var leagueButton = CreateButton(playPanel, "Liga", "Liga", new Vector2(0f, -110f), new Vector2(420f, 90f), menu.PlayLeague, ButtonStyle.Yellow);
-            var onePlayer = CreateButton(playPanel, "Partida única", "Partida única", new Vector2(0f, -210f), new Vector2(420f, 90f), menu.PlayOnePlayer, ButtonStyle.Yellow);
-            var twoPlayers = CreateButton(playPanel, "Dois jogadores", "Dois jogadores", new Vector2(0f, -310f), new Vector2(420f, 90f), menu.PlayTwoPlayers, ButtonStyle.Yellow);
-            var tutorialButton = CreateButton(playPanel, "Tutorial", TutorialTexts.MenuButton, new Vector2(0f, -410f), new Vector2(420f, 90f), menu.PlayTutorial, ButtonStyle.Green);
-            var playBack = CreateButton(playPanel, "Voltar", "Voltar", new Vector2(0f, -510f), new Vector2(420f, 90f), menu.ShowMode, ButtonStyle.Red);
-            AddNavigator(playPanel, playBack, Item(tournamentButton), Item(leagueButton), Item(onePlayer), Item(twoPlayers), Item(tutorialButton), Item(playBack));
+            var playLogo = CreateGameLogo(playPanel, new Vector2(-230f, 480f), new Vector2(220f, 220f));
+            var playTitle = CreateText(playPanel, "Título", GameTitle, 80, new Vector2(100f, 480f), new Vector2(440f, 130f), FontStyle.Bold);
+            var playButton = new Vector2(520f, 100f);
+            const float playTop = 220f, playStep = 120f;
+            var tutorialButton = CreateButton(playPanel, "Tutorial", TutorialTexts.MenuButton, new Vector2(0f, playTop), playButton, menu.PlayTutorial,
+                ButtonStyle.Green);
+            var onePlayer = CreateButton(playPanel, "Partida única", "Partida única", new Vector2(0f, playTop - playStep), playButton,
+                menu.PlayOnePlayer, ButtonStyle.Yellow);
+            var tournamentButton = CreateButton(playPanel, "Torneio", "Torneio", new Vector2(0f, playTop - playStep * 2f), playButton,
+                menu.PlayTournament, ButtonStyle.Yellow);
+            var leagueButton = CreateButton(playPanel, "Liga", "Liga", new Vector2(0f, playTop - playStep * 3f), playButton, menu.PlayLeague,
+                ButtonStyle.Yellow);
+            var twoPlayers = CreateButton(playPanel, "Dois jogadores", "Dois jogadores", new Vector2(0f, playTop - playStep * 4f), playButton,
+                menu.PlayTwoPlayers, ButtonStyle.Yellow);
+            var playBack = CreateButton(playPanel, "Voltar", "Voltar", new Vector2(0f, -500f), new Vector2(420f, 90f), menu.ShowMode, ButtonStyle.Red);
+            foreach (var button in new[] { tutorialButton, onePlayer, tournamentButton, leagueButton, twoPlayers })
+            {
+                var label = button.GetComponentInChildren<Text>();
+                label.fontSize = 40;
+                TextFit.Shrink(label);
+            }
+            if (playLogo != null) AnchorVertically(playLogo, 1f);
+            AnchorVertically(playTitle.rectTransform, 1f);
+            AnchorVertically((RectTransform)playBack.transform, 0f);
+            // Começa na Partida única (o Tutorial fica em cima, mas quem volta ao Jogar quer jogar).
+            playPanel.gameObject.AddComponent<MenuNavigator>().Configure(new[]
+            {
+                Item(tutorialButton), Item(onePlayer), Item(tournamentButton), Item(leagueButton), Item(twoPlayers), Item(playBack)
+            }, playBack, 1);
             CreateStudioLogo(playPanel);
-            CreateGameLogo(playPanel);
             menu.SetPlayPanel(playPanel.gameObject);
             playPanel.gameObject.SetActive(false);
 
