@@ -143,12 +143,16 @@ namespace FutebolDeBotao
 
         // ---- Patrocínio, Ranking e Conquistas ----
 
-        private Text sponsorTitle, sponsorLine;
+        private Text sponsorTitle;
+        private Button quitButton;
+        /// <summary>Lugar do Sair ao lado do Patrocínio (sem Patrocínio ele vai para o meio).</summary>
+        private float quitX;
         private float sponsorRefresh;
 
-        public void SetMenuButtons(Button sponsor, Button shop, Button settings, Button ranking, Button achievements)
+        public void SetMenuButtons(Button sponsor, Button quit, Button shop, Button settings, Button ranking, Button achievements)
         {
             sponsorButton = sponsor;
+            quitButton = quit;
             iconButtons = new[] { shop, settings, ranking, achievements };
         }
 
@@ -200,29 +204,15 @@ namespace FutebolDeBotao
         }
 
         /// <summary>O texto do botão vira o título (em cima) e ganha uma linha embaixo.</summary>
+        /// <summary>O texto do Patrocínio: uma linha curta (progresso ou tempo do bônus), escrita pelo <see cref="RefreshSponsor"/>.</summary>
         private void CreateSponsorTexts()
         {
+            if (quitButton != null) quitX = ((RectTransform)quitButton.transform).anchoredPosition.x;
             if (sponsorButton == null) return;
             sponsorTitle = OverlayUi.Label(sponsorButton);
             if (sponsorTitle == null) return;
             var localized = sponsorTitle.GetComponent<LocalizedText>();
             if (localized != null) Destroy(localized);
-            sponsorTitle.fontSize = 40;
-            TextFit.Shrink(sponsorTitle);
-            var top = sponsorTitle.rectTransform;
-            top.anchorMin = new Vector2(0f, 0.52f);
-            top.anchorMax = new Vector2(1f, 0.86f);
-            top.offsetMin = new Vector2(16f, 0f);
-            top.offsetMax = new Vector2(-16f, 0f);
-            sponsorLine = UiKit.CreateText(sponsorButton.transform, "Linha de baixo", string.Empty, 30, FontStyle.Normal, sponsorTitle.color,
-                Vector2.zero, Vector2.zero, shadow: false);
-            TextFit.Shrink(sponsorLine);
-            sponsorLine.raycastTarget = false;
-            var bottom = sponsorLine.rectTransform;
-            bottom.anchorMin = new Vector2(0f, 0.2f);
-            bottom.anchorMax = new Vector2(1f, 0.52f);
-            bottom.offsetMin = new Vector2(16f, 0f);
-            bottom.offsetMax = new Vector2(-16f, 0f);
             RefreshSponsor();
         }
 
@@ -237,21 +227,25 @@ namespace FutebolDeBotao
         private void RefreshSponsor()
         {
             sponsorRefresh = 1f;
-            if (sponsorButton == null || sponsorTitle == null || sponsorLine == null) return;
+            if (sponsorButton == null || sponsorTitle == null) return;
             bool active = Sponsorship.Active;
             bool shown = active || Ads.RewardedAvailable;
             if (sponsorButton.gameObject.activeSelf != shown) sponsorButton.gameObject.SetActive(shown);
+            // Sem Patrocínio, o Sair fica sozinho no meio da linha.
+            if (quitButton != null)
+            {
+                var quit = (RectTransform)quitButton.transform;
+                quit.anchoredPosition = new Vector2(shown ? quitX : 0f, quit.anchoredPosition.y);
+            }
             if (!shown) return;
             if (active)
             {
-                sponsorTitle.text = Txt.Format("Bônus +{0}% ativo", Sponsorship.BonusPercent);
-                sponsorLine.text = Txt.Format("termina em {0}", Sponsorship.TimeLeftText());
+                var left = Sponsorship.TimeLeft;
+                int hours = (int)left.TotalHours;
+                string time = hours > 0 ? Txt.Format("{0}h", hours) : Txt.Format("{0}min", System.Math.Max(1, left.Minutes));
+                sponsorTitle.text = Txt.Format("Bônus {0}", time);
             }
-            else
-            {
-                sponsorTitle.text = Txt.Format("Patrocínio  {0}/{1}", Sponsorship.Progress, Sponsorship.Needed);
-                sponsorLine.text = Txt.Format("+{0}% de moedas por {1}h", Sponsorship.BonusPercent, Sponsorship.BonusHours);
-            }
+            else sponsorTitle.text = Txt.Format("Patrocínio  {0}/{1}", Sponsorship.Progress, Sponsorship.Needed);
         }
 
         // ---- Desafios ----

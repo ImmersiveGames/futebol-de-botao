@@ -243,8 +243,8 @@ namespace FutebolDeBotao.Editor
             var menu = canvas.gameObject.AddComponent<MenuScreen>();
 
             // Primeira tela do Menu (wireframe de 02/12): logo do jogo com o nome ao lado; grade com Meu time, Loja e
-            // Configurações, Desafios, Ranking e Conquistas (os pequenos só com ícone); Patrocínio acima do Jogar grande;
-            // Sair embaixo. Versão e logo da Immersive nos cantos de baixo. Estatísticas fica na aba Carreira do Meu time.
+            // Configurações, Desafios, Ranking e Conquistas (os pequenos só com ícone); Jogar grande no meio;
+            // Patrocínio e Sair lado a lado embaixo. Versão e logo da Immersive nos cantos de baixo. Estatísticas fica na aba Carreira do Meu time.
             var modePanel = CreateGroup(canvas, "Como jogar");
             // Logo, título e grade presos no topo; Sair no pé; Patrocínio e Jogar no meio (em telas compridas, como 20:9,
             // o espaço que sobra fica entre os blocos).
@@ -265,13 +265,22 @@ namespace FutebolDeBotao.Editor
             var achievementsButton = CreateButton(modePanel, "Conquistas", string.Empty, new Vector2(secondIconX, secondRowY), square,
                 menu.ShowAchievements, ButtonStyle.Green);
             // Patrocínio: os textos (título e linha de baixo) o MenuScreen escreve e atualiza.
-            var sponsorButton = CreateButton(modePanel, "Patrocínio", "Patrocínio", new Vector2(0f, -20f), new Vector2(520f, 150f), menu.ShowSponsor,
-                ButtonStyle.Blue);
-            var play = CreateButton(modePanel, "Jogar", "Jogar", new Vector2(0f, -200f), new Vector2(520f, 170f), menu.ShowPlay, ButtonStyle.Yellow);
+            // Jogar grande no meio do espaço entre a grade (base em 125) e a linha de baixo (topo em -460).
+            var play = CreateButton(modePanel, "Jogar", "Jogar", new Vector2(0f, -167f), new Vector2(520f, 190f), menu.ShowPlay, ButtonStyle.Yellow);
             var playLabel = play.GetComponentInChildren<Text>();
             playLabel.fontSize = 58;
             TextFit.Shrink(playLabel);
-            var quit = CreateButton(modePanel, "Sair", "Sair", new Vector2(0f, -500f), new Vector2(420f, 90f), menu.QuitApp, ButtonStyle.Red);
+            // Linha de baixo (02/12): Patrocínio (texto curto, o MenuScreen escreve) e Sair lado a lado, mesmo tamanho e vão de 20.
+            var bottomButton = new Vector2(250f, 80f);
+            var sponsorButton = CreateButton(modePanel, "Patrocínio", "Patrocínio", new Vector2(-135f, -500f), bottomButton, menu.ShowSponsor,
+                ButtonStyle.Blue);
+            var quit = CreateButton(modePanel, "Sair", "Sair", new Vector2(135f, -500f), bottomButton, menu.QuitApp, ButtonStyle.Red);
+            foreach (var small in new[] { sponsorButton, quit })
+            {
+                var label = small.GetComponentInChildren<Text>();
+                label.fontSize = 32;
+                TextFit.Shrink(label);
+            }
             quit.gameObject.AddComponent<HideOnWeb>();
             foreach (var wideButton in new[] { profileButton, challengesButton })
             {
@@ -284,14 +293,15 @@ namespace FutebolDeBotao.Editor
             foreach (var top in new[] { profileButton, shopButton, settingsButton, challengesButton, rankingButton, achievementsButton })
                 AnchorVertically((RectTransform)top.transform, 1f);
             AnchorVertically((RectTransform)quit.transform, 0f);
+            AnchorVertically((RectTransform)sponsorButton.transform, 0f);
             menu.SetChallengesButton(challengesButton);
-            menu.SetMenuButtons(sponsorButton, shopButton, settingsButton, rankingButton, achievementsButton);
-            // Começa no Jogar (o 8º da lista).
+            menu.SetMenuButtons(sponsorButton, quit, shopButton, settingsButton, rankingButton, achievementsButton);
+            // Começa no Jogar (o 7º da lista).
             modePanel.gameObject.AddComponent<MenuNavigator>().Configure(new[]
             {
                 Item(profileButton), Item(shopButton), Item(settingsButton), Item(challengesButton), Item(rankingButton),
-                Item(achievementsButton), Item(sponsorButton), Item(play), Item(quit)
-            }, null, 7);
+                Item(achievementsButton), Item(play), Item(sponsorButton), Item(quit)
+            }, null, 6);
             CreateStudioLogo(modePanel);
 
             // Jogar (02/12, mesma base do Menu): logo e nome presos em cima; Tutorial, Partida única, Torneio, Liga e Dois
