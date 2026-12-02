@@ -17,6 +17,8 @@ namespace FutebolDeBotao
         /// <summary>Altura (em pixels da arte, contando de cima) onde o fogo estoura.</summary>
         private const float BurstPixelFromTop = 28f;
         private const float FrameSeconds = 0.07f;
+        /// <summary>Os primeiros quadros da folha são o foguete subindo: aqui quem sobe é o risco, então o estouro pula eles.</summary>
+        private const int RocketFrames = 3;
 
         [SerializeField] private AudioSfxCueAsset sound;
         [SerializeField, Min(0.1f)] private float minInterval = 0.6f;
@@ -122,13 +124,15 @@ namespace FutebolDeBotao
             if (sheet == null) return false;
             sheet.filterMode = FilterMode.Point;
             int size = sheet.height;
-            int count = size > 0 ? sheet.width / size : 0;
-            if (count == 0) return false;
+            int total = size > 0 ? sheet.width / size : 0;
+            int skip = total > RocketFrames ? RocketFrames : 0;
+            int count = total - skip;
+            if (count <= 0) return false;
             pivotY = (size - BurstPixelFromTop) / size;
             frames = new Sprite[count];
             for (int i = 0; i < count; i++)
             {
-                frames[i] = Sprite.Create(sheet, new Rect(i * size, 0f, size, size), new Vector2(0.5f, pivotY), 32f);
+                frames[i] = Sprite.Create(sheet, new Rect((i + skip) * size, 0f, size, size), new Vector2(0.5f, pivotY), 32f);
                 frames[i].hideFlags = HideFlags.DontSave;
             }
             return true;
