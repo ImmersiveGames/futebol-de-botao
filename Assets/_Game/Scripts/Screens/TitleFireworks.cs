@@ -9,13 +9,11 @@ namespace FutebolDeBotao
     /// <summary>
     /// Fogos da Abertura: de tempos em tempos (sorteado) um foguete sobe de baixo da tela num x aleatório, com um rastro
     /// curto, e estoura numa altura sorteada com a animação da folha dos fogos do gol (Resources/Efeitos/Fogos_Sheet),
-    /// tingida com uma cor viva aleatória. Às vezes saem dois. Ficam numa camada logo acima do fundo, atrás do título, do
-    /// logo e do "Toque para iniciar". O som dos fogos toca mais baixo que na partida (sem o cue, fica sem som).
+    /// tingida com uma cor viva aleatória. Às vezes saem dois. Ficam numa camada por cima de tudo (sem receber toque). O som dos fogos toca mais baixo que na partida (sem o cue, fica sem som).
     /// </summary>
     public sealed class TitleFireworks : MonoBehaviour
     {
         private const string SheetPath = "Efeitos/Fogos_Sheet";
-        private const string BackgroundName = "Fundo";
         /// <summary>Altura (em pixels da arte, contando de cima) onde o fogo estoura.</summary>
         private const float BurstPixelFromTop = 28f;
         private const float FrameSeconds = 0.07f;
@@ -42,13 +40,12 @@ namespace FutebolDeBotao
         private void Start()
         {
             if (!Load()) return;
-            // Camada esticada na tela toda, logo depois do fundo: atrás de todo o resto.
+            // Camada esticada na tela toda, por cima de tudo (o que estoura atrás do logo também aparece).
             var go = new GameObject("Fogos", typeof(RectTransform));
             layer = (RectTransform)go.transform;
             layer.SetParent(transform, false);
             UiKit.Stretch(layer);
-            var background = transform.Find(BackgroundName);
-            layer.SetSiblingIndex(background != null ? background.GetSiblingIndex() + 1 : 0);
+            layer.SetAsLastSibling();
         }
 
         private void Update()
