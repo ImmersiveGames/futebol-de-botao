@@ -369,7 +369,7 @@ namespace FutebolDeBotao
                 CreateHiddenButton(tabsItem, "Próxima aba", () => ShowTab(tab + 1)), tabAreas);
 
             // Aba Time: nome e sigla em cima; embaixo as abas Uniforme 1 | Uniforme 2, a prévia e as opções do uniforme.
-            var teamPage = CreateRect(root, "Aba Time", Vector2.zero, Vector2.zero);
+            var teamPage = CreatePage(root, "Aba Time");
             tabPages = new GameObject[TabNames.Length];
             tabPages[TeamTab] = teamPage.gameObject;
             var nameEntry = CreateField(teamPage, "Nome", "Nome do time", NameY, PlayerProfile.NameLength, false, out nameField);
@@ -400,7 +400,7 @@ namespace FutebolDeBotao
             teamEntries = new[] { nameEntry, abbreviationEntry, uniformTabsEntry, primaryEntry, secondaryEntry, discEntry, keeperEntry };
 
             // Aba Mesa: a mesa de casa montada e as setas de cada parte.
-            var tablePage = CreateRect(root, "Aba Mesa", Vector2.zero, Vector2.zero);
+            var tablePage = CreatePage(root, "Aba Mesa");
             tabPages[TableTab] = tablePage.gameObject;
             tablePreview = new TablePreview(tablePage, new Vector2(0f, TablePreviewY), TablePreviewTile, tableSprites);
             var tableEntry = CreateArrowRow(tablePage, "Mesa", TableRowY(0), ChangeTable, false, out tableLabel, out _, out _);
@@ -419,6 +419,20 @@ namespace FutebolDeBotao
             saveEntry = Entry(save);
 
             navigator = gameObject.AddComponent<MenuNavigator>();
+
+            // Em telas mais altas: título, abas e o alto de cada aba presos em cima; Voltar/Salvar e as linhas de opções
+            // presos embaixo; as listas esticam no meio (a Carreira se arruma no StatsBoard).
+            UiKit.PinChildren(root, 300f, -450f);
+            UiKit.PinChildren(teamPage, 200f, -50f);
+            UiKit.PinChildren(tablePage, 50f, -50f);
+        }
+
+        /// <summary>Página de uma aba: ocupa a tela inteira (os filhos continuam a partir do centro).</summary>
+        private static RectTransform CreatePage(RectTransform root, string objectName)
+        {
+            var page = CreateRect(root, objectName, Vector2.zero, Vector2.zero);
+            UiKit.Stretch(page);
+            return page;
         }
 
         // ---- Carreira ----
@@ -426,7 +440,7 @@ namespace FutebolDeBotao
         /// <summary>Aba Carreira: o quadro de estatísticas contra a IA (abas por nível e a última partida).</summary>
         private void BuildCareer(RectTransform root)
         {
-            var page = CreateRect(root, "Aba Carreira", Vector2.zero, Vector2.zero);
+            var page = CreatePage(root, "Aba Carreira");
             tabPages[CareerTab] = page.gameObject;
             statsBoard = StatsBoard.Create(page, root, CareerTabsY, CareerListTop, CareerListBottom, CareerResetY, () => navigator);
         }
@@ -437,7 +451,7 @@ namespace FutebolDeBotao
         /// <summary>Aba Financeiro: saldo grande, resumo (ganhos por origem e gastos) e o extrato com rolagem.</summary>
         private void BuildFinance(RectTransform root)
         {
-            var page = CreateRect(root, "Aba Financeiro", Vector2.zero, Vector2.zero);
+            var page = CreatePage(root, "Aba Financeiro");
             tabPages[FinanceTab] = page.gameObject;
 
             LocalizedText.Attach(CreateText(page, "Rótulo do saldo", "Saldo", 28, FontStyle.Bold, LabelColor, new Vector2(0f, 345f), new Vector2(600f, 40f)));
@@ -472,6 +486,10 @@ namespace FutebolDeBotao
             statementScroll.horizontal = false;
             statementScroll.movementType = ScrollRect.MovementType.Clamped;
             statementScroll.scrollSensitivity = 30f;
+
+            // Saldo, resumo e "Extrato" presos em cima; o extrato estica até o fundo.
+            UiKit.StretchVertical(viewport, FinanceListTop - 25f, FinanceListBottom);
+            UiKit.PinChildren(page, -5f, -10000f, viewport);
         }
 
         /// <summary>Linha do resumo: rótulo à esquerda (recuado nas origens) e valor à direita.</summary>

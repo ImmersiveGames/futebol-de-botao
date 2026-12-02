@@ -128,5 +128,58 @@ namespace FutebolDeBotao
             image.raycastTarget = false;
             return image;
         }
+
+        // ---- Telas que acompanham a altura ----
+        // As telas são desenhadas em 720x1280 com posições a partir do centro. Em telas mais altas (Expand), o que é do topo
+        // fica preso em cima, o que é do fundo fica preso embaixo e as listas esticam no meio.
+
+        private static float HalfReference => OverlayUi.ReferenceResolution.y * 0.5f;
+
+        /// <summary>
+        /// Prende <paramref name="rect"/> (âncora no centro do pai, que tem a altura da tela) em cima (1), embaixo (0) ou no
+        /// meio (0,5), no mesmo lugar em 720x1280.
+        /// </summary>
+        public static void PinVertical(RectTransform rect, float anchorY)
+        {
+            var position = rect.anchoredPosition;
+            rect.anchorMin = new Vector2(rect.anchorMin.x, anchorY);
+            rect.anchorMax = new Vector2(rect.anchorMax.x, anchorY);
+            rect.anchoredPosition = new Vector2(position.x, position.y - (anchorY - 0.5f) * 2f * HalfReference);
+        }
+
+        /// <summary>
+        /// Estica <paramref name="rect"/> na altura: a borda de cima fica presa ao topo do pai e a de baixo ao fundo, nos
+        /// lugares <paramref name="top"/> e <paramref name="bottom"/> de 720x1280 (a partir do centro). Largura e x não mudam.
+        /// </summary>
+        public static void StretchVertical(RectTransform rect, float top, float bottom)
+        {
+            float x = rect.anchoredPosition.x, width = rect.sizeDelta.x;
+            rect.anchorMin = new Vector2(0.5f, 0f);
+            rect.anchorMax = new Vector2(0.5f, 1f);
+            rect.offsetMin = new Vector2(x - width * 0.5f, bottom + HalfReference);
+            rect.offsetMax = new Vector2(x + width * 0.5f, top - HalfReference);
+        }
+
+        /// <summary>
+        /// Prende os filhos diretos de <paramref name="parent"/>: acima de <paramref name="topFrom"/> em cima, abaixo de
+        /// <paramref name="bottomFrom"/> embaixo, o resto no meio. Filho sem tamanho (linha que só agrupa) vale pela altura do
+        /// primeiro filho dele; vazio, fica como está. Pula <paramref name="skip"/> e quem já está esticado.
+        /// </summary>
+        public static void PinChildren(RectTransform parent, float topFrom, float bottomFrom, params RectTransform[] skip)
+        {
+            foreach (Transform child in parent)
+            {
+                if (child is not RectTransform rect || System.Array.IndexOf(skip, rect) >= 0) continue;
+                if (!Mathf.Approximately(rect.anchorMin.y, rect.anchorMax.y)) continue;
+                float y = rect.anchoredPosition.y;
+                if (rect.sizeDelta == Vector2.zero)
+                {
+                    if (rect.childCount == 0 || rect.GetChild(0) is not RectTransform first) continue;
+                    y += first.anchoredPosition.y;
+                }
+                if (y > topFrom) PinVertical(rect, 1f);
+                else if (y < bottomFrom) PinVertical(rect, 0f);
+            }
+        }
     }
 }

@@ -349,6 +349,11 @@ namespace FutebolDeBotao
             var reset = CreateButton(page, "Zerar", "Zerar estatísticas", new Vector2(0f, resetY), ResetSize, AskReset, ButtonStyle.Brown);
             ResetEntry = Entry(reset);
 
+            // Em telas mais altas: abas em cima, Zerar embaixo e a lista estica no meio.
+            UiKit.PinVertical(tabRow, 1f);
+            UiKit.StretchVertical((RectTransform)panel.transform, listTop, listBottom);
+            UiKit.PinVertical((RectTransform)reset.transform, 0f);
+
             BuildDialog(screen);
         }
 
