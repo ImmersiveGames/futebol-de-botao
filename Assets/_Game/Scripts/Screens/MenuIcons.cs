@@ -4,7 +4,7 @@ using UnityEngine;
 namespace FutebolDeBotao
 {
     /// <summary>
-    /// Ícones dos botões pequenos do Menu (Loja, Configurações, Ranking e Conquistas). Com um sprite em
+    /// Ícones dos botões pequenos do Menu (Loja, Configurações, Ranking e Conquistas). Com um sprite (arquivo ou recorte de folha) em
     /// Resources/IconesMenu com o nome do ícone (Loja, Configuracoes, Ranking, Conquistas), usa ele; senão, um desenho
     /// PROVISÓRIO de 16x16 feito aqui, só para marcar o lugar até a arte do usuário chegar.
     /// </summary>
@@ -102,7 +102,9 @@ namespace FutebolDeBotao
         public static Sprite Get(string name)
         {
             if (cache.TryGetValue(name, out var sprite) && sprite != null) return sprite;
-            sprite = Resources.Load<Sprite>(Folder + "/" + name);
+            // Procura em tudo da pasta: vale arquivo com o nome do ícone ou recorte com esse nome numa folha.
+            foreach (var candidate in Resources.LoadAll<Sprite>(Folder))
+                if (candidate != null && candidate.name == name) { sprite = candidate; break; }
             if (sprite == null && Drawings.TryGetValue(name, out var rows)) sprite = Draw(name, rows);
             cache[name] = sprite;
             return sprite;

@@ -208,7 +208,9 @@ namespace FutebolDeBotao
                 var sprite = MenuIcons.Get(names[i]);
                 if (button == null || sprite == null) continue;
                 var rect = (RectTransform)button.transform;
-                float size = Mathf.Min(rect.rect.width, rect.rect.height) * 0.6f;
+                // Múltiplo exato do tamanho da arte (32 → 64), para os pixels ficarem todos iguais.
+                float art = sprite.rect.height;
+                float size = Mathf.Max(1, Mathf.FloorToInt(Mathf.Min(rect.rect.width, rect.rect.height) * 0.6f / art)) * art;
                 var icon = UiKit.CreateImage(button.transform, "Ícone", sprite, Color.white, new Vector2(0f, 4f), new Vector2(size, size));
                 icon.preserveAspect = true;
                 icon.raycastTarget = false;
