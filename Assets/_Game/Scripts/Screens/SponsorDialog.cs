@@ -6,7 +6,7 @@ using UnityEngine.UI;
 namespace FutebolDeBotao
 {
     /// <summary>
-    /// Pop-up do Patrocínio (botão do Menu e da aba Financeiro): explica o bônus, mostra o progresso dos 3 anúncios em
+    /// Pop-up do Patrocínio (botão do Menu): explica o bônus, mostra o progresso dos 3 anúncios em
     /// bolinhas e tem "Assistir anúncio (n/3)" e "Agora não". Com o bônus ativo, mostra quanto falta e só o OK.
     /// <paramref name="changed"/> é chamado depois de cada anúncio assistido (para quem abriu atualizar o botão).
     /// </summary>

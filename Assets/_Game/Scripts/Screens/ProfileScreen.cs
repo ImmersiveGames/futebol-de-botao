@@ -66,8 +66,6 @@ namespace FutebolDeBotao
         private GameObject[] tabPages;
         private Button[] tabButtons;
         private Text balanceLabel, earnedLabel, spentLabel, matchesLabel, tournamentsLabel, tutorialLabel, sponsorsLabel;
-        private Button sponsorButton;
-        private MenuEntry sponsorEntry;
         private StatsBoard statsBoard;
         private RectTransform statementContent;
         private ScrollRect statementScroll;
@@ -145,7 +143,6 @@ namespace FutebolDeBotao
             var items = new System.Collections.Generic.List<MenuEntry> { tabsEntry };
             if (tab == TeamTab) items.AddRange(teamEntries);
             else if (tab == TableTab) items.AddRange(tableEntries);
-            else if (tab == FinanceTab && sponsorButton.gameObject.activeSelf) items.Add(sponsorEntry);
             else if (tab == CareerTab)
             {
                 statsBoard.Open();
@@ -170,7 +167,6 @@ namespace FutebolDeBotao
             tournamentsLabel.text = $"+{data.fromTournaments}";
             tutorialLabel.text = $"+{data.fromTutorial + data.fromChallenges}";
             sponsorsLabel.text = $"+{data.fromSponsors}";
-            RefreshSponsor();
 
             for (int i = statementContent.childCount - 1; i >= 0; i--) Destroy(statementContent.GetChild(i).gameObject);
             var entries = data.entries;
@@ -458,13 +454,6 @@ namespace FutebolDeBotao
             header.alignment = TextAnchor.MiddleLeft;
             LocalizedText.Attach(header);
 
-            // Patrocínio: na linha do "Extrato", à direita (só onde há anúncios).
-            float rightEdge = ValueX + ValueWidth * 0.5f;
-            sponsorButton = CreateButton(page, "Patrocínio", "Patrocínio", new Vector2(rightEdge - 120f, -4f), new Vector2(240f, 56f),
-                SellSponsor, ButtonStyle.Yellow);
-            sponsorEntry = Entry(sponsorButton);
-            LocalizedText.Attach(sponsorButton.GetComponentInChildren<Text>());
-
             // Lista com rolagem (arrastar ou roda do mouse).
             float centerX = (LabelX - LabelWidth * 0.5f + ValueX + ValueWidth * 0.5f) * 0.5f;
             float height = FinanceListTop - FinanceListBottom - 25f;
@@ -484,24 +473,6 @@ namespace FutebolDeBotao
             statementScroll.movementType = ScrollRect.MovementType.Clamped;
             statementScroll.scrollSensitivity = 30f;
         }
-
-        /// <summary>Botão do patrocínio: aparece onde há anúncio com prêmio (ou com o bônus ativo).</summary>
-        private void RefreshSponsor()
-        {
-            bool shown = Ads.RewardedAvailable || Sponsorship.Active;
-            if (sponsorButton.gameObject.activeSelf != shown)
-            {
-                sponsorButton.gameObject.SetActive(shown);
-                if (tab == FinanceTab) ShowTab(FinanceTab);
-            }
-            sponsorButton.interactable = true;
-        }
-
-        /// <summary>"Patrocínio": o pop-up do bônus (progresso dos anúncios ou o tempo que falta).</summary>
-        private void SellSponsor() => SponsorDialog.Open(() =>
-        {
-            if (this != null && isActiveAndEnabled) RefreshFinance();
-        });
 
         /// <summary>Linha do resumo: rótulo à esquerda (recuado nas origens) e valor à direita.</summary>
         private Text SummaryRow(Transform parent, string label, float y, bool indent, Color color)

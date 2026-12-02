@@ -3,7 +3,7 @@ using System;
 namespace FutebolDeBotao
 {
     /// <summary>
-    /// Patrocínio (botão no Menu e na aba Financeiro do Meu time): assistir <see cref="Needed"/> anúncios com prêmio liga
+    /// Patrocínio (botão no Menu): assistir <see cref="Needed"/> anúncios com prêmio liga
     /// o bônus por <see cref="BonusHours"/> horas, a partir do último anúncio. Com o bônus ativo, cada partida contra a
     /// IA e o prêmio final de torneio e liga pagam mais <see cref="BonusPercent"/>% do prêmio base (arredondado para
     /// cima); o Dobrar continua dobrando só o prêmio base. O progresso fica guardado até completar. Relógio do aparelho.
