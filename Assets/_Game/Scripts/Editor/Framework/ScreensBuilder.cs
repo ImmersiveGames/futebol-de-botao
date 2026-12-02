@@ -410,7 +410,7 @@ namespace FutebolDeBotao.Editor
             // Torneio: a chave por fase e o fim do torneio. Monta a UI sozinha ao abrir.
             var tournamentPanel = CreateGroup(canvas, "Torneio");
             var tournament = tournamentPanel.gameObject.AddComponent<TournamentScreen>();
-            tournament.Configure(menu);
+            tournament.Configure(menu, AudioBuilder.LoadSfx("fogos"));
             menu.SetTournament(tournament);
             tournamentPanel.gameObject.SetActive(false);
 

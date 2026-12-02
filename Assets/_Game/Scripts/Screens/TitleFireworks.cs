@@ -7,7 +7,7 @@ using UnityEngine.UI;
 namespace FutebolDeBotao
 {
     /// <summary>
-    /// Fogos da Abertura: de tempos em tempos (sorteado) um foguete sobe de baixo da tela num x aleatório, com um rastro
+    /// Fogos da Abertura (e do título no fim do torneio/liga, com as cores do time): de tempos em tempos (sorteado) um foguete sobe de baixo da tela num x aleatório, com um rastro
     /// curto, e estoura numa altura sorteada com a animação da folha dos fogos do gol (Resources/Efeitos/Fogos_Sheet),
     /// tingida com uma cor viva aleatória. Às vezes saem dois. Ficam numa camada por cima de tudo (sem receber toque). O som dos fogos toca mais baixo que na partida (sem o cue, fica sem som).
     /// </summary>
@@ -42,6 +42,9 @@ namespace FutebolDeBotao
         private float wait = 0.3f;
         private AudioRuntimeHost host;
 
+        /// <summary>Cores sorteadas para cada fogo; vazio = uma cor viva qualquer.</summary>
+        public Color[] Colors { get; set; }
+
         public void Configure(AudioSfxCueAsset fireworksSound) => sound = fireworksSound;
 
         private void Start()
@@ -58,6 +61,8 @@ namespace FutebolDeBotao
         private void Update()
         {
             if (layer == null) return;
+            // A camada fica sempre por cima (telas que criam filhos depois, como o fim do torneio).
+            if (layer.GetSiblingIndex() != transform.childCount - 1) layer.SetAsLastSibling();
             wait -= Time.unscaledDeltaTime;
             if (wait > 0f) return;
             wait = Random.Range(minInterval, maxInterval);
@@ -69,7 +74,9 @@ namespace FutebolDeBotao
         {
             if (delay > 0f) yield return new WaitForSecondsRealtime(delay);
             var area = layer.rect;
-            var color = Color.HSVToRGB(Random.value, Random.Range(0.65f, 0.9f), 1f);
+            var color = Colors != null && Colors.Length > 0
+                ? Colors[Random.Range(0, Colors.Length)]
+                : Color.HSVToRGB(Random.value, Random.Range(0.65f, 0.9f), 1f);
             float x = Random.Range(area.xMin + burstSize * 0.4f, area.xMax - burstSize * 0.4f);
             float burstY = Mathf.Lerp(area.yMin, area.yMax, Random.Range(0.45f, 0.85f));
             var start = new Vector2(x + Random.Range(-40f, 40f), area.yMin - 20f);

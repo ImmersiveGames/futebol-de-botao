@@ -42,6 +42,9 @@ namespace FutebolDeBotao
         private static readonly Color[] TrophyColors = { new(1f, 0.8f, 0.2f), new(0.82f, 0.84f, 0.9f), new(0.8f, 0.5f, 0.25f) };
 
         [SerializeField] private MenuScreen menu;
+        [Tooltip("Som dos fogos (fim de torneio/liga com o título).")]
+        [SerializeField] private Immersive.Audio.Authoring.AudioSfxCueAsset fireworksSound;
+        private TitleFireworks fireworks;
 
         private bool built;
         private int tab;
@@ -66,7 +69,11 @@ namespace FutebolDeBotao
         private Button doublePrize;
         private Image endTrophy;
 
-        public void Configure(MenuScreen menuScreen) => menu = menuScreen;
+        public void Configure(MenuScreen menuScreen, Immersive.Audio.Authoring.AudioSfxCueAsset fireworksCue = null)
+        {
+            menu = menuScreen;
+            fireworksSound = fireworksCue;
+        }
 
         /// <summary>Jogar → Torneio com um torneio em andamento: pergunta se continua ou começa outro.</summary>
         public void OpenAsk()
@@ -503,6 +510,15 @@ namespace FutebolDeBotao
             endTrophy.sprite = sprite;
             endTrophy.enabled = sprite != null;
 
+            // Campeão: fogos subindo de baixo, nas cores do Meu time (uniforme 1), como na Abertura.
+            bool champion = !run.abandoned && run.position == 1;
+            if (champion)
+            {
+                var uniform = PlayerProfile.Uniform(0);
+                fireworks.Colors = new[] { uniform.primary, uniform.secondary };
+            }
+            fireworks.enabled = champion;
+
             var lines = new List<string> { Txt.Format("Moedas das partidas: +{0}", run.matchCoins) };
             if (run.prize > 0) lines.Add(run.prizeDoubled ? Txt.Format("Prêmio em dobro: +{0}", run.prize * 2) : Txt.Format("Prêmio: +{0}", run.prize));
             if (run.prize > 0 && !run.abandoned)
@@ -685,6 +701,10 @@ namespace FutebolDeBotao
             bracketLabel = bracket.GetComponentInChildren<Text>();
             LocalizedText.Attach(toMenu.GetComponentInChildren<Text>());
             navigator.Configure(new[] { Entry(doublePrize), Entry(bracket), Entry(toMenu) }, toMenu, 2);
+
+            fireworks = page.gameObject.AddComponent<TitleFireworks>();
+            fireworks.Configure(fireworksSound);
+            fireworks.enabled = false;
         }
 
         private static MenuEntry Entry(Button button)
