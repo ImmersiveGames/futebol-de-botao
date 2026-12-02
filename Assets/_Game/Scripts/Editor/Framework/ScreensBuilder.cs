@@ -270,11 +270,11 @@ namespace FutebolDeBotao.Editor
             var playLabel = play.GetComponentInChildren<Text>();
             playLabel.fontSize = 58;
             TextFit.Shrink(playLabel);
-            // Linha de baixo (02/12): Patrocínio (texto curto, o MenuScreen escreve) e Sair lado a lado, mesmo tamanho e vão de 20.
+            // Linha de baixo (02/12): Sair à esquerda e Patrocínio à direita (texto curto, o MenuScreen escreve), como Voltar/Salvar, mesmo tamanho e vão de 20.
             var bottomButton = new Vector2(250f, 80f);
-            var sponsorButton = CreateButton(modePanel, "Patrocínio", "Patrocínio", new Vector2(-135f, -500f), bottomButton, menu.ShowSponsor,
+            var sponsorButton = CreateButton(modePanel, "Patrocínio", "Patrocínio", new Vector2(135f, -500f), bottomButton, menu.ShowSponsor,
                 ButtonStyle.Blue);
-            var quit = CreateButton(modePanel, "Sair", "Sair", new Vector2(135f, -500f), bottomButton, menu.QuitApp, ButtonStyle.Red);
+            var quit = CreateButton(modePanel, "Sair", "Sair", new Vector2(-135f, -500f), bottomButton, menu.QuitApp, ButtonStyle.Red);
             foreach (var small in new[] { sponsorButton, quit })
             {
                 var label = small.GetComponentInChildren<Text>();
@@ -300,7 +300,7 @@ namespace FutebolDeBotao.Editor
             modePanel.gameObject.AddComponent<MenuNavigator>().Configure(new[]
             {
                 Item(profileButton), Item(shopButton), Item(settingsButton), Item(challengesButton), Item(rankingButton),
-                Item(achievementsButton), Item(play), Item(sponsorButton), Item(quit)
+                Item(achievementsButton), Item(play), Item(quit), Item(sponsorButton)
             }, null, 6);
             CreateStudioLogo(modePanel);
 
