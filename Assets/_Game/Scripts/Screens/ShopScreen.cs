@@ -15,16 +15,28 @@ namespace FutebolDeBotao
     public sealed class ShopScreen : MonoBehaviour
     {
         private static readonly string[] TabNames = { "Botão", "Goleiro", "Bola", "Mesa", "Feltro" };
-        private const float TabY = 400f;
+        // Topo: título, moedas e abas; fundo: Voltar (e Remover anúncios); a lista estica no meio. Mesmo respiro
+        // (Gap) entre os blocos.
+        private const float Gap = 24f;
+        private const float TitleY = 545f;
+        private const float CoinsY = 475f;
+        private const float CoinsHeight = 50f;
+        private const float TabY = CoinsY - CoinsHeight * 0.5f - Gap - 38f;
+        private const float ButtonsY = -510f;
+        private const float ButtonsHeight = 80f;
+        private const float ListTop = TabY - 38f - Gap;
+        private const float ListBottom = ButtonsY + ButtonsHeight * 0.5f + Gap;
         private const float TabSpacing = 136f;
         private static readonly Vector2 TabSize = new(128f, 76f);
-        private static readonly Vector2 ListCenter = new(0f, -40f);
-        private static readonly Vector2 ListSize = new(680f, 760f);
+        private const float ListWidth = 680f;
         private const float ListPadding = 18f;
         private const int Columns = 2;
         private const float CardGap = 16f;
         private const float CardHeight = 290f;
-        private const float PreviewY = 55f;
+        // Dentro do cartão (a partir do centro): prévia, nome e botão com o mesmo respiro entre eles.
+        private const float PreviewY = 62f;
+        private const float NameY = -33f;
+        private const float BuyY = -95f;
         private const float PreviewBox = 130f;
         /// <summary>Miniatura da mesa: recorte no cartão, pixels de um tile da arte e o alto do recorte (fileira do campo).</summary>
         private static readonly Vector2 ThumbWindow = new(288f, 128f);
@@ -110,7 +122,8 @@ namespace FutebolDeBotao
         {
             bool shown = Purchases.Supported && !Ads.Removed;
             removeAdsButton.gameObject.SetActive(shown);
-            ((RectTransform)backButton.transform).anchoredPosition = new Vector2(shown ? -180f : 0f, -510f);
+            var back = (RectTransform)backButton.transform;
+            back.anchoredPosition = new Vector2(shown ? -180f : 0f, back.anchoredPosition.y);
             if (!shown) return false;
             // O preço fica no pop-up (no botão não cabia numa linha).
             removeAdsButton.GetComponentInChildren<Text>().text = Txt.Get("Remover anúncios");
@@ -243,7 +256,7 @@ namespace FutebolDeBotao
 
             var items = Items();
             var entries = new List<MenuEntry> { tabEntry };
-            float width = ListSize.x - 2f * ListPadding;
+            float width = ListWidth - 2f * ListPadding;
             float cardWidth = (width - CardGap * (Columns - 1)) / Columns;
             float height = 0f;
 
@@ -267,14 +280,14 @@ namespace FutebolDeBotao
 
                 var preview = CreateRect(card, "Prévia", new Vector2(0f, PreviewY), new Vector2(cardWidth - 20f, PreviewBox));
                 item.Preview?.Invoke(preview);
-                CreateText(card, "Nome", item.Name, 28, FontStyle.Bold, Color.white, new Vector2(0f, -40f), new Vector2(cardWidth - 16f, 40f));
+                CreateText(card, "Nome", item.Name, 28, FontStyle.Bold, Color.white, new Vector2(0f, NameY), new Vector2(cardWidth - 16f, 40f));
 
                 if (item.Unlocked)
-                    CreateText(card, "Já é seu", Txt.Get("Já é seu"), 28, FontStyle.Bold, OwnedColor, new Vector2(0f, -105f), new Vector2(cardWidth - 16f, 60f));
+                    CreateText(card, "Já é seu", Txt.Get("Já é seu"), 28, FontStyle.Bold, OwnedColor, new Vector2(0f, BuyY), new Vector2(cardWidth - 16f, 60f));
                 else
                 {
                     bool affordable = Shop.Coins >= item.Price;
-                    var buy = CreateButton(card, "Comprar", Txt.Format("{0} moedas", item.Price), new Vector2(0f, -105f), new Vector2(cardWidth - 50f, 64f),
+                    var buy = CreateButton(card, "Comprar", Txt.Format("{0} moedas", item.Price), new Vector2(0f, BuyY), new Vector2(cardWidth - 50f, 64f),
                         () => AskBuy(item), affordable ? ButtonStyle.Yellow : ButtonStyle.Gray);
                     buy.interactable = affordable;
                     var entry = Entry(buy);
@@ -414,8 +427,8 @@ namespace FutebolDeBotao
             built = true;
             var root = (RectTransform)transform;
 
-            LocalizedText.Attach(CreateText(root, "Título", "Loja", 52, FontStyle.Bold, Color.white, new Vector2(0f, 545f), new Vector2(680f, 90f)));
-            coinsLabel = CreateText(root, "Moedas", "Moedas: 0", 34, FontStyle.Bold, CoinColor, new Vector2(0f, 478f), new Vector2(680f, 60f));
+            LocalizedText.Attach(CreateText(root, "Título", "Loja", 52, FontStyle.Bold, Color.white, new Vector2(0f, TitleY), new Vector2(680f, 90f)));
+            coinsLabel = CreateText(root, "Moedas", "Moedas: 0", 34, FontStyle.Bold, CoinColor, new Vector2(0f, CoinsY), new Vector2(680f, CoinsHeight));
 
             var tabRow = CreateRect(root, "Abas", new Vector2(0f, TabY), new Vector2(TabSpacing * TabNames.Length, TabSize.y));
             var tabAreas = new RectTransform[TabNames.Length];
@@ -435,7 +448,8 @@ namespace FutebolDeBotao
             tabEntry = tabRow.gameObject.AddComponent<MenuEntry>();
             tabEntry.Configure(null, previousTab, nextTab, tabAreas);
 
-            var panel = CreateRect(root, "Lista", ListCenter, ListSize).gameObject.AddComponent<Image>();
+            var panel = CreateRect(root, "Lista", new Vector2(0f, (ListTop + ListBottom) * 0.5f), new Vector2(ListWidth, ListTop - ListBottom))
+                .gameObject.AddComponent<Image>();
             var panelSprite = ButtonArt.Find(ButtonSkin.HudPanelName);
             if (panelSprite != null)
             {
@@ -461,16 +475,20 @@ namespace FutebolDeBotao
             scroll.movementType = ScrollRect.MovementType.Elastic;
             scroll.scrollSensitivity = 40f;
 
-            backButton = CreateButton(root, "Voltar", "Voltar", new Vector2(0f, -510f), new Vector2(260f, 80f), Back, ButtonStyle.Red);
+            backButton = CreateButton(root, "Voltar", "Voltar", new Vector2(0f, ButtonsY), new Vector2(260f, ButtonsHeight), Back, ButtonStyle.Red);
             backEntry = Entry(backButton);
             // Remover anúncios (dinheiro de verdade): ao lado do Voltar, só onde há loja e enquanto não foi comprado.
-            removeAdsButton = CreateButton(root, "Remover anúncios", string.Empty, new Vector2(150f, -510f), new Vector2(320f, 80f), BuyRemoveAds,
+            removeAdsButton = CreateButton(root, "Remover anúncios", string.Empty, new Vector2(150f, ButtonsY), new Vector2(320f, ButtonsHeight), BuyRemoveAds,
                 ButtonStyle.Yellow);
             removeAdsEntry = Entry(removeAdsButton);
             LocalizedText.Attach(backButton.GetComponentInChildren<Text>());
 
             navigator = gameObject.AddComponent<MenuNavigator>();
             navigator.Configure(new[] { tabEntry, backEntry }, backButton);
+
+            // Em telas mais altas: título, moedas e abas presos em cima, botões embaixo e a lista estica no meio.
+            UiKit.StretchVertical((RectTransform)panel.transform, ListTop, ListBottom);
+            UiKit.PinChildren(root, 300f, -450f);
 
             BuildDialog(root);
             RefreshCoins();
