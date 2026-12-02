@@ -17,8 +17,11 @@ namespace FutebolDeBotao
         /// <summary>Altura (em pixels da arte, contando de cima) onde o fogo estoura.</summary>
         private const float BurstPixelFromTop = 28f;
         private const float FrameSeconds = 0.07f;
-        /// <summary>Os primeiros quadros da folha são o foguete subindo: aqui quem sobe é o risco, então o estouro pula eles.</summary>
-        private const int RocketFrames = 3;
+        /// <summary>
+        /// Os primeiros quadros da folha são o foguete subindo (o risco). Aqui eles sobem a tela inteira, em ciclo, e o
+        /// estouro começa depois deles. Ponta do risco em cada um (pixels a partir de cima, da folha atual).
+        /// </summary>
+        private static readonly float[] RocketTipFromTop = { 55f, 41f, 27f };
 
         [SerializeField] private AudioSfxCueAsset sound;
         [SerializeField, Min(0.1f)] private float minInterval = 0.6f;
@@ -33,6 +36,8 @@ namespace FutebolDeBotao
 
         private RectTransform layer;
         private Sprite[] frames;
+        private Sprite[] rocketFrames;
+        private float frameSize;
         private float pivotY;
         private float wait = 0.3f;
         private AudioRuntimeHost host;
@@ -70,12 +75,15 @@ namespace FutebolDeBotao
             var start = new Vector2(x + Random.Range(-40f, 40f), area.yMin - 20f);
             var end = new Vector2(x, burstY);
 
-            // Subida: um risco curto que aponta para onde vai.
-            var rocket = CreateImage("Foguete", new Vector2(6f, 34f), Color.Lerp(color, Color.white, 0.5f));
+            // Subida: o risco da folha (os quadros do foguete em ciclo), com a ponta no ponto que sobe.
+            var rocket = CreateImage("Foguete", Vector2.one * burstSize, color);
             rocket.rectTransform.localRotation = Quaternion.FromToRotation(Vector3.up, end - start);
             PlaySound();
             for (float t = 0f; t < riseSeconds; t += Time.unscaledDeltaTime)
             {
+                int index = Mathf.FloorToInt(t / FrameSeconds) % rocketFrames.Length;
+                rocket.sprite = rocketFrames[index];
+                rocket.rectTransform.pivot = new Vector2(0.5f, (frameSize - RocketTipFromTop[index]) / frameSize);
                 float k = 1f - (1f - t / riseSeconds) * (1f - t / riseSeconds);
                 rocket.rectTransform.anchoredPosition = Vector2.Lerp(start, end, k);
                 yield return null;
@@ -125,7 +133,15 @@ namespace FutebolDeBotao
             sheet.filterMode = FilterMode.Point;
             int size = sheet.height;
             int total = size > 0 ? sheet.width / size : 0;
-            int skip = total > RocketFrames ? RocketFrames : 0;
+            int skip = total > RocketTipFromTop.Length ? RocketTipFromTop.Length : 0;
+            if (skip == 0) return false;
+            frameSize = size;
+            rocketFrames = new Sprite[skip];
+            for (int i = 0; i < skip; i++)
+            {
+                rocketFrames[i] = Sprite.Create(sheet, new Rect(i * size, 0f, size, size), new Vector2(0.5f, 0.5f), 32f);
+                rocketFrames[i].hideFlags = HideFlags.DontSave;
+            }
             int count = total - skip;
             if (count <= 0) return false;
             pivotY = (size - BurstPixelFromTop) / size;
