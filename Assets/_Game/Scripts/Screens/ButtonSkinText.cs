@@ -44,6 +44,12 @@ namespace FutebolDeBotao
             Refresh();
         }
 
+        /// <summary>
+        /// Troca o que sobe com a face (ex.: um ícone criado em runtime) mantendo a altura de subida já calculada.
+        /// <paramref name="tint"/> branco deixa as cores da arte como estão; no toque só escurece.
+        /// </summary>
+        public void UseContent(RectTransform shown, Color tint) => Configure(button, shown, tint, raise);
+
         public void OnPointerDown(PointerEventData eventData) => pressed = true;
         public void OnPointerUp(PointerEventData eventData) => pressed = false;
         public void OnPointerExit(PointerEventData eventData) => pressed = false;

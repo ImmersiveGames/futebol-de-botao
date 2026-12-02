@@ -211,9 +211,12 @@ namespace FutebolDeBotao
                 // Múltiplo exato do tamanho da arte (32 → 64), para os pixels ficarem todos iguais.
                 float art = sprite.rect.height;
                 float size = Mathf.Max(1, Mathf.FloorToInt(Mathf.Min(rect.rect.width, rect.rect.height) * 0.6f / art)) * art;
-                var icon = UiKit.CreateImage(button.transform, "Ícone", sprite, Color.white, new Vector2(0f, 4f), new Vector2(size, size));
+                var icon = UiKit.CreateImage(button.transform, "Ícone", sprite, Color.white, Vector2.zero, new Vector2(size, size));
                 icon.preserveAspect = true;
                 icon.raycastTarget = false;
+                // O ícone afunda e escurece junto com a face, como o texto dos outros botões.
+                if (button.TryGetComponent<ButtonSkinText>(out var skin)) skin.UseContent(icon.rectTransform, Color.white);
+                else icon.rectTransform.anchoredPosition = new Vector2(0f, 4f);
             }
         }
 
