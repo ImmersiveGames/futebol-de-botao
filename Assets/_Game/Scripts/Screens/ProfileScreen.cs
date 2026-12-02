@@ -8,7 +8,7 @@ namespace FutebolDeBotao
     /// Tela Meu time (do Menu), em quatro abas: Time, Mesa, Financeiro e Carreira. Time: nome do time e sigla de 3 letras em cima e, embaixo, as abas Uniforme 1
     /// e Uniforme 2, cada uma com o botão e o goleiro pintados e as opções dela: cor principal e segunda cor (da lista Cores
     /// do time; podem ser iguais), camisa do botão e do goleiro (só as liberadas). Financeiro: saldo, ganhos e gastos e o extrato (<see cref="Finance"/>). Mesa: a mesa de casa (mesa, feltro, cor das traves que o feltro aceita e bola, só os liberados), com a mesa
-    /// montada em cima. Carreira: Estatísticas, Pontos da semana e Play Games (conquistas e ranking). "Salvar" grava Time e Mesa e volta ao Menu; "Voltar" volta sem gravar. Tocar no nome ou na sigla
+    /// montada em cima. Carreira: as estatísticas contra a IA (<see cref="StatsBoard"/>). "Salvar" grava Time e Mesa e volta ao Menu; "Voltar" volta sem gravar. Tocar no nome ou na sigla
     /// abre o teclado (no celular, o do aparelho); no teclado/controle, Confirmar começa a digitar. Monta a UI sozinha.
     /// </summary>
     public sealed class ProfileScreen : MonoBehaviour
@@ -18,15 +18,16 @@ namespace FutebolDeBotao
         private static readonly Vector2 UniformTabSize = new(240f, 64f);
         private const float RowTop = -110f;
         private const float TabY = 445f;
-        private static readonly Vector2 TabSize = new(158f, 70f);
-        private const float TabGap = 12f;
+        private const float TabHeight = 70f;
+        // Financeiro e Carreira mais largos: o texto não fica no limite do botão.
+        private static readonly float[] TabWidths = { 140f, 140f, 206f, 176f };
+        private const float TabGap = 10f;
         private const int TeamTab = 0, TableTab = 1, FinanceTab = 2, CareerTab = 3;
         private static readonly string[] TabNames = { "Time", "Mesa", "Financeiro", "Carreira" };
-        private const float CareerStatsY = 310f;
-        private const float CareerPointsLabelY = 170f;
-        private const float CareerPointsY = 110f;
-        private const float CareerTournamentsY = 55f;
-        private const float CareerPlayGamesY = -60f;
+        private const float CareerTabsY = 355f;
+        private const float CareerListTop = 305f;
+        private const float CareerListBottom = -395f;
+        private const float CareerResetY = -432f;
         private const float FinanceListTop = -10f;
         private const float FinanceListBottom = -455f;
         private const float FinanceRowHeight = 46f;
@@ -67,10 +68,7 @@ namespace FutebolDeBotao
         private Text balanceLabel, earnedLabel, spentLabel, matchesLabel, tournamentsLabel, tutorialLabel, sponsorsLabel;
         private Button sponsorButton;
         private MenuEntry sponsorEntry;
-        private MenuEntry statsEntry;
-        private Text weeklyPointsLabel, weeklyTournamentsLabel;
-        private RectTransform playGamesArea;
-        private readonly System.Collections.Generic.List<MenuEntry> playGamesEntries = new();
+        private StatsBoard statsBoard;
         private RectTransform statementContent;
         private ScrollRect statementScroll;
         private Button[] uniformTabButtons;
@@ -150,9 +148,9 @@ namespace FutebolDeBotao
             else if (tab == FinanceTab && sponsorButton.gameObject.activeSelf) items.Add(sponsorEntry);
             else if (tab == CareerTab)
             {
-                RefreshCareer();
-                items.Add(statsEntry);
-                items.AddRange(playGamesEntries);
+                statsBoard.Open();
+                items.Add(statsBoard.TabsEntry);
+                items.Add(statsBoard.ResetEntry);
             }
             items.Add(backEntry);
             items.Add(saveEntry);
@@ -357,11 +355,16 @@ namespace FutebolDeBotao
             // Abas: Time | Mesa | Financeiro (a escolhida fica apertada; no teclado/controle, esquerda/direita trocam).
             tabButtons = new Button[TabNames.Length];
             var tabAreas = new RectTransform[TabNames.Length];
+            float tabsWidth = TabGap * (TabNames.Length - 1);
+            foreach (float width in TabWidths) tabsWidth += width;
+            float tabLeft = -tabsWidth * 0.5f;
             for (int i = 0; i < TabNames.Length; i++)
             {
                 int index = i;
-                float x = (i - (TabNames.Length - 1) * 0.5f) * (TabSize.x + TabGap);
-                tabButtons[i] = CreateButton(root, $"Aba {TabNames[i]}", TabNames[i], new Vector2(x, TabY), TabSize, () => ShowTab(index));
+                float x = tabLeft + TabWidths[i] * 0.5f;
+                tabLeft += TabWidths[i] + TabGap;
+                tabButtons[i] = CreateButton(root, $"Aba {TabNames[i]}", TabNames[i], new Vector2(x, TabY), new Vector2(TabWidths[i], TabHeight),
+                    () => ShowTab(index));
                 tabAreas[i] = (RectTransform)tabButtons[i].transform;
             }
             var tabsItem = CreateRect(root, "Item das abas", Vector2.zero, Vector2.zero);
@@ -424,78 +427,12 @@ namespace FutebolDeBotao
 
         // ---- Carreira ----
 
-        /// <summary>Volta das Estatísticas abertas pela aba Carreira, sem perder o que não foi salvo.</summary>
-        public void ResumeCareer()
-        {
-            if (!built) return;
-            ShowTab(CareerTab);
-        }
-
-        /// <summary>Aba Carreira: Estatísticas, pontos da semana (do aparelho) e o Google Play Games.</summary>
+        /// <summary>Aba Carreira: o quadro de estatísticas contra a IA (abas por nível e a última partida).</summary>
         private void BuildCareer(RectTransform root)
         {
             var page = CreateRect(root, "Aba Carreira", Vector2.zero, Vector2.zero);
             tabPages[CareerTab] = page.gameObject;
-            var stats = CreateButton(page, "Estatísticas", "Estatísticas", new Vector2(0f, CareerStatsY), new Vector2(460f, 80f),
-                () => { if (menu != null) menu.ShowStatsFromProfile(); });
-            statsEntry = Entry(stats);
-            LocalizedText.Attach(CreateText(page, "Rótulo dos pontos", "Pontos da semana", 28, FontStyle.Bold, LabelColor,
-                new Vector2(0f, CareerPointsLabelY), new Vector2(600f, 40f)));
-            weeklyPointsLabel = CreateText(page, "Pontos da semana", string.Empty, 64, FontStyle.Bold, CoinColor,
-                new Vector2(0f, CareerPointsY), new Vector2(680f, 80f));
-            weeklyTournamentsLabel = CreateText(page, "Torneios da semana", string.Empty, 26, FontStyle.Normal, LabelColor,
-                new Vector2(0f, CareerTournamentsY), new Vector2(680f, 40f));
-            playGamesArea = CreateRect(page, "Play Games", Vector2.zero, Vector2.zero);
-        }
-
-        private void RefreshCareer()
-        {
-            weeklyPointsLabel.text = WeeklyRanking.Points.ToString();
-            weeklyTournamentsLabel.text = Txt.Format("{0} torneios nesta semana (contam os 10 melhores)", WeeklyRanking.Tournaments);
-
-            // Play Games: montado de novo a cada vez (muda com o login).
-            playGamesEntries.Clear();
-            for (int i = playGamesArea.childCount - 1; i >= 0; i--) Destroy(playGamesArea.GetChild(i).gameObject);
-            CreateText(playGamesArea, "Título", "Google Play Games", 32, FontStyle.Bold, Color.white,
-                new Vector2(0f, CareerPlayGamesY), new Vector2(600f, 50f));
-            if (!PlayGames.Supported)
-            {
-                CreateText(playGamesArea, "Indisponível", Txt.Get("O Play Games não está disponível neste aparelho."), 26, FontStyle.Normal,
-                    LabelColor, new Vector2(0f, CareerPlayGamesY - 70f), new Vector2(600f, 80f));
-                return;
-            }
-            if (PlayGames.SignedIn)
-            {
-                var achievements = CreateButton(playGamesArea, "Conquistas", "Conquistas", new Vector2(-130f, CareerPlayGamesY - 90f),
-                    new Vector2(240f, 80f), PlayGames.ShowAchievements);
-                var ranking = CreateButton(playGamesArea, "Ranking", "Ranking", new Vector2(130f, CareerPlayGamesY - 90f),
-                    new Vector2(240f, 80f), PlayGames.ShowLeaderboard);
-                playGamesEntries.Add(Entry(achievements));
-                playGamesEntries.Add(Entry(ranking));
-                return;
-            }
-            CreateText(playGamesArea, "Explicação", Txt.Get("Entre para guardar o progresso na nuvem, liberar conquistas e aparecer no ranking semanal."),
-                26, FontStyle.Normal, LabelColor, new Vector2(0f, CareerPlayGamesY - 70f), new Vector2(600f, 80f));
-            Button signIn = null;
-            signIn = CreateButton(playGamesArea, "Entrar no Play Games", "Entrar no Play Games", new Vector2(0f, CareerPlayGamesY - 170f),
-                new Vector2(460f, 80f), () =>
-                {
-                    signIn.interactable = false;
-                    var label = signIn.GetComponentInChildren<Text>();
-                    label.text = Txt.Get("Entrando...");
-                    PlayGames.SignIn(true, ok =>
-                    {
-                        if (this == null || signIn == null) return;
-                        if (ok)
-                        {
-                            if (tab == CareerTab) ShowTab(CareerTab);
-                            return;
-                        }
-                        signIn.interactable = true;
-                        label.text = Txt.Get("Não deu para entrar");
-                    });
-                }, ButtonStyle.Yellow);
-            playGamesEntries.Add(Entry(signIn));
+            statsBoard = StatsBoard.Create(page, root, CareerTabsY, CareerListTop, CareerListBottom, CareerResetY, () => navigator);
         }
 
         /// <summary>Largura do extrato: a mesma das linhas da aba Time (do rótulo até a seta da direita).</summary>

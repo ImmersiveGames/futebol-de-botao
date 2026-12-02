@@ -8,21 +8,21 @@ using UnityEngine.UI;
 namespace FutebolDeBotao
 {
     /// <summary>
-    /// Tela Estatísticas (do Menu): abas Geral, Fácil, Médio, Difícil, Pro e Última partida, com uma lista que rola (nome à
-    /// esquerda, valor à direita). Só partidas contra a IA (<see cref="PlayerStats"/>). Esquerda/direita na linha das
-    /// abas (ou LB/RB) troca a aba; o analógico direito, PageUp/PageDown, a roda do mouse e arrastar rolam a lista.
-    /// "Zerar estatísticas" pergunta antes e apaga tudo. Monta a UI sozinha (como os Controles).
+    /// Quadro de estatísticas da aba Carreira do Meu time: abas Geral, Fácil, Médio, Difícil, Pro e Última partida, com uma
+    /// lista que rola (nome à esquerda, valor à direita), e "Zerar estatísticas" embaixo (pergunta antes). Só partidas contra
+    /// a IA (<see cref="PlayerStats"/>). Esquerda/direita na linha das abas (ou LB/RB) troca a aba; o analógico direito,
+    /// PageUp/PageDown, a roda do mouse e arrastar rolam a lista. Quem cria põe <see cref="TabsEntry"/> e
+    /// <see cref="ResetEntry"/> no próprio <see cref="MenuNavigator"/>, que fica parado enquanto a pergunta está aberta.
     /// </summary>
-    public sealed class StatsScreen : MonoBehaviour
+    public sealed class StatsBoard : MonoBehaviour
     {
         private static readonly string[] TabNames = { "Geral", "Fácil", "Médio", "Difícil", "Pro", "Última\npartida" };
         private const int LastTab = 5;
-        private const float TabY = 440f;
         // 6 abas nos 720 da largura.
         private const float TabSpacing = 114f;
         private static readonly Vector2 TabSize = new(108f, 76f);
-        private static readonly Vector2 ListCenter = new(0f, -10f);
-        private static readonly Vector2 ListSize = new(680f, 800f);
+        private const float ListWidth = 680f;
+        private static readonly Vector2 ResetSize = new(340f, 60f);
         private const float ListPadding = 18f;
         private const float HeaderHeight = 64f;
         private const float RowHeight = 48f;
@@ -33,33 +33,43 @@ namespace FutebolDeBotao
         private static readonly Color PanelColor = new(0f, 0f, 0f, 0.55f);
         private static readonly Color DimColor = new(0f, 0f, 0f, 0.7f);
 
-        [SerializeField] private MenuScreen menu;
-
         private readonly Button[] tabs = new Button[TabNames.Length];
-        private bool built;
         private int tab;
         private ScrollRect scroll;
         private RectTransform content;
-        private MenuNavigator navigator;
         private GameObject dialog;
+        private System.Func<MenuNavigator> owner;
 
-        public void Configure(MenuScreen menuScreen) => menu = menuScreen;
+        /// <summary>A linha das abas de nível, para o navegador de quem criou.</summary>
+        public MenuEntry TabsEntry { get; private set; }
 
-        /// <summary>Veio da aba Carreira do Meu time: o Voltar volta para lá.</summary>
-        private bool fromProfile;
+        /// <summary>O botão "Zerar estatísticas", para o navegador de quem criou.</summary>
+        public MenuEntry ResetEntry { get; private set; }
 
-        /// <summary>Abre na aba Geral, no topo da lista.</summary>
-        public void Open(bool returnToProfile = false)
+        /// <summary>
+        /// Monta o quadro em <paramref name="page"/>: abas centradas em <paramref name="tabY"/>, lista de
+        /// <paramref name="listTop"/> a <paramref name="listBottom"/> e o Zerar em <paramref name="resetY"/>. A pergunta do
+        /// Zerar cobre <paramref name="screen"/> e para o navegador que <paramref name="navigator"/> devolve.
+        /// </summary>
+        public static StatsBoard Create(RectTransform page, RectTransform screen, float tabY, float listTop, float listBottom, float resetY,
+            System.Func<MenuNavigator> navigator)
         {
-            fromProfile = returnToProfile;
-            Build();
+            var board = page.gameObject.AddComponent<StatsBoard>();
+            board.owner = navigator;
+            board.Build(page, screen, tabY, listTop, listBottom, resetY);
+            return board;
+        }
+
+        /// <summary>Mostra a aba Geral, no topo da lista.</summary>
+        public void Open()
+        {
             CloseDialog();
             ShowTab(0);
         }
 
         private void Update()
         {
-            if (!built || (dialog != null && dialog.activeSelf)) return;
+            if (content == null || (dialog != null && dialog.activeSelf)) return;
 
             float stick = 0f;
             foreach (var gamepad in Gamepad.all)
@@ -85,13 +95,6 @@ namespace FutebolDeBotao
             float overflow = content.rect.height - scroll.viewport.rect.height;
             if (overflow <= 0f) return;
             content.anchoredPosition = new Vector2(0f, Mathf.Clamp(content.anchoredPosition.y + amount, 0f, overflow));
-        }
-
-        private void Back()
-        {
-            if (menu == null) return;
-            if (fromProfile) menu.ReturnToProfileCareer();
-            else menu.ShowMode();
         }
 
         // ---- Abas ----
@@ -125,7 +128,7 @@ namespace FutebolDeBotao
                     : Txt.Format("Jogue contra a IA no nível {0} para ver suas estatísticas.", Txt.Get(TabNames[tab]));
             }
 
-            float width = ListSize.x - 2f * ListPadding;
+            float width = ListWidth - 2f * ListPadding;
             float y = 0f;
             if (empty != null)
             {
@@ -269,15 +272,18 @@ namespace FutebolDeBotao
 
         private void AskReset()
         {
-            navigator.enabled = false;
+            var navigator = owner?.Invoke();
+            if (navigator != null) navigator.enabled = false;
+            dialog.transform.SetAsLastSibling();
             dialog.SetActive(true);
         }
 
         private void CloseDialog()
         {
-            if (dialog == null) return;
+            if (dialog == null || !dialog.activeSelf) return;
             dialog.SetActive(false);
-            navigator.enabled = true;
+            var navigator = owner?.Invoke();
+            if (navigator != null) navigator.enabled = true;
         }
 
         private void ConfirmReset()
@@ -289,15 +295,9 @@ namespace FutebolDeBotao
 
         // ---- UI ----
 
-        private void Build()
+        private void Build(RectTransform page, RectTransform screen, float tabY, float listTop, float listBottom, float resetY)
         {
-            if (built) return;
-            built = true;
-            var root = (RectTransform)transform;
-
-            LocalizedText.Attach(CreateText(root, "Título", "Estatísticas", 52, FontStyle.Bold, Color.white, new Vector2(0f, 545f), new Vector2(680f, 90f)));
-
-            var tabRow = CreateRect(root, "Abas", new Vector2(0f, TabY), new Vector2(TabSpacing * TabNames.Length, TabSize.y));
+            var tabRow = CreateRect(page, "Abas de nível", new Vector2(0f, tabY), new Vector2(TabSpacing * TabNames.Length, TabSize.y));
             var tabAreas = new RectTransform[TabNames.Length];
             for (int i = 0; i < TabNames.Length; i++)
             {
@@ -313,11 +313,12 @@ namespace FutebolDeBotao
             // Esquerda/direita na linha das abas: botões sem imagem que só trocam a aba.
             var previousTab = CreateHiddenButton(tabRow, "Aba anterior", () => ShowTab(tab - 1));
             var nextTab = CreateHiddenButton(tabRow, "Próxima aba", () => ShowTab(tab + 1));
-            var tabEntry = tabRow.gameObject.AddComponent<MenuEntry>();
-            tabEntry.Configure(null, previousTab, nextTab, tabAreas);
+            TabsEntry = tabRow.gameObject.AddComponent<MenuEntry>();
+            TabsEntry.Configure(null, previousTab, nextTab, tabAreas);
 
             // Lista: fundo da HUD, a parte de dentro rola.
-            var panel = CreateRect(root, "Lista", ListCenter, ListSize).gameObject.AddComponent<Image>();
+            var panel = CreateRect(page, "Lista", new Vector2(0f, (listTop + listBottom) * 0.5f), new Vector2(ListWidth, listTop - listBottom))
+                .gameObject.AddComponent<Image>();
             var panelSprite = ButtonArt.Find(ButtonSkin.HudPanelName);
             if (panelSprite != null)
             {
@@ -345,13 +346,10 @@ namespace FutebolDeBotao
             scroll.movementType = ScrollRect.MovementType.Elastic;
             scroll.scrollSensitivity = 40f;
 
-            var back = CreateButton(root, "Voltar", "Voltar", new Vector2(-180f, -500f), new Vector2(260f, 80f), Back, ButtonStyle.Red);
-            var reset = CreateButton(root, "Zerar", "Zerar estatísticas", new Vector2(150f, -500f), new Vector2(340f, 80f), AskReset, ButtonStyle.Brown);
+            var reset = CreateButton(page, "Zerar", "Zerar estatísticas", new Vector2(0f, resetY), ResetSize, AskReset, ButtonStyle.Brown);
+            ResetEntry = Entry(reset);
 
-            navigator = gameObject.AddComponent<MenuNavigator>();
-            navigator.Configure(new[] { tabEntry, Entry(back), Entry(reset) }, back);
-
-            BuildDialog(root);
+            BuildDialog(screen);
         }
 
         private void BuildDialog(RectTransform root)

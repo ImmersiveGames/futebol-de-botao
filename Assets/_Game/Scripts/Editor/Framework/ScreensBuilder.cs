@@ -372,13 +372,6 @@ namespace FutebolDeBotao.Editor
             menu.SetDevices(devices);
             devicesPanel.gameObject.SetActive(false);
 
-            // Estatísticas contra a IA (abas por nível e a última partida). Monta a UI sozinha ao abrir.
-            var statsPanel = CreateGroup(canvas, "Estatísticas");
-            var stats = statsPanel.gameObject.AddComponent<StatsScreen>();
-            stats.Configure(menu);
-            menu.SetStats(stats);
-            statsPanel.gameObject.SetActive(false);
-
             // Torneio: a chave por fase e o fim do torneio. Monta a UI sozinha ao abrir.
             var tournamentPanel = CreateGroup(canvas, "Torneio");
             var tournament = tournamentPanel.gameObject.AddComponent<TournamentScreen>();

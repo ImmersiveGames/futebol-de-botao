@@ -55,8 +55,6 @@ namespace FutebolDeBotao
         [SerializeField] private TeamSelectionScreen selection;
         [Tooltip("Tela Controles: cada jogador escolhe o dispositivo. Vazio: pula direto para as Opções.")]
         [SerializeField] private DeviceSelectionScreen devices;
-        [Tooltip("Tela Estatísticas (botão na primeira tela do Menu).")]
-        [SerializeField] private StatsScreen stats;
         [Tooltip("Tela do Torneio: a chave e o fim do torneio.")]
         [SerializeField] private TournamentScreen tournament;
         [Tooltip("Mostra nas Opções o modo escolhido.")]
@@ -486,7 +484,6 @@ namespace FutebolDeBotao
 
         public void SetDevices(DeviceSelectionScreen deviceSelection) => devices = deviceSelection;
 
-        public void SetStats(StatsScreen statsScreen) => stats = statsScreen;
 
         public void SetPlayPanel(GameObject panel) => playPanel = panel;
 
@@ -524,34 +521,6 @@ namespace FutebolDeBotao
             if (profile == null) return;
             Show(profile.gameObject);
             profile.Open();
-        }
-
-        /// <summary>Estatísticas (sem botão no Menu desde a aba Carreira; fica para quem chamar).</summary>
-        public void ShowStats()
-        {
-            if (stats == null) return;
-            Show(stats.gameObject);
-            stats.Open(false);
-        }
-
-        /// <summary>"Estatísticas" na aba Carreira do Meu time: o Voltar volta para a aba.</summary>
-        public void ShowStatsFromProfile()
-        {
-            if (stats == null) return;
-            Show(stats.gameObject);
-            stats.Open(true);
-        }
-
-        /// <summary>Volta ao Meu time na aba Carreira, sem recarregar o que não foi salvo.</summary>
-        public void ReturnToProfileCareer()
-        {
-            if (profile == null)
-            {
-                ShowMode();
-                return;
-            }
-            Show(profile.gameObject);
-            profile.ResumeCareer();
         }
 
         public void SetPlayers(MenuPlayers menuPlayers) => players = menuPlayers;
@@ -600,8 +569,7 @@ namespace FutebolDeBotao
         private void Show(GameObject panel)
         {
             foreach (var other in new[] { modePanel, playPanel, optionsPanel, selection != null ? selection.gameObject : null,
-                         devices != null ? devices.gameObject : null, stats != null ? stats.gameObject : null,
-                         profile != null ? profile.gameObject : null, shop != null ? shop.gameObject : null,
+                         devices != null ? devices.gameObject : null, profile != null ? profile.gameObject : null, shop != null ? shop.gameObject : null,
                          tournament != null ? tournament.gameObject : null, tutorialAsk })
                 if (other != null) other.SetActive(other == panel);
         }
