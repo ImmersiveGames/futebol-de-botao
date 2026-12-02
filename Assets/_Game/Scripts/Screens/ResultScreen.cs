@@ -25,15 +25,17 @@ namespace FutebolDeBotao
         private const float DiscSize = 160f;
         private const float NameY = 245f;
         private const float RecordY = 188f;
-        // Premiação (a partir do centro): número grande e "moedas" em cima; embaixo, em fluxo com o mesmo vão (Gap): a
-        // tabela de moedas, o Dobrar com a explicação, os desafios e a linha do torneio.
-        private const float PrizeAmountY = 330f;
-        private const float PrizeWordY = 232f;
-        private const float PrizeTableTop = 195f;
-        private const float FlowGap = 16f;
+        // Premiação: tudo num bloco só, de cima para baixo com o mesmo vão (FlowGap), centrado no espaço entre o título
+        // (base em ~475) e os botões (topo em ~-385); em telas mais altas o centro fica onde está.
+        private const float PrizeMiddleY = 45f;
+        private const float AmountHeight = 130f;
+        private const float WordHeight = 46f;
+        private const float FlowGap = 24f;
         private const float DoubleHeight = 100f;
-        private const float DoubleHintHeight = 34f;
+        private const float DoubleHintGap = 8f;
+        private const float DoubleHintHeight = 56f;
         private const float NewsLineHeight = 32f;
+        private const float StatusHeight = 44f;
         private const float CountSeconds = 0.8f;
         private const float TournamentY = -345f;
         /// <summary>Primeira linha das novidades dos desafios na Premiação (embaixo do Dobrar).</summary>
@@ -117,7 +119,7 @@ namespace FutebolDeBotao
             }
             else if (MatchSession.InTournamentMatch) PrepareTournamentButtons();
             // Com Premiação, a linha do torneio vai no fluxo dela.
-            if (MatchSession.InTournamentMatch && !prizeNext) BuildTournamentStatus(resultPage, TournamentY + 25f);
+            if (MatchSession.InTournamentMatch && !prizeNext) BuildTournamentStatus(resultPage, TournamentY + StatusHeight * 0.5f);
             BannerSpace.Attach(this);
         }
 
@@ -163,7 +165,7 @@ namespace FutebolDeBotao
             string kind = Tournament.KindName;
             if (next != null) status = Txt.Format("{0}: próximo jogo · {1}", kind, Tournament.MatchName(next));
             else status = $"{kind}: {Tournament.PositionText(run)}";
-            CreateText(page, "Torneio", status, 30, FontStyle.Bold, HighlightColor, new Vector2(0f, top - 25f), new Vector2(680f, 50f));
+            CreateText(page, "Torneio", status, 30, FontStyle.Bold, HighlightColor, new Vector2(0f, top - StatusHeight * 0.5f), new Vector2(680f, StatusHeight));
         }
 
         // ---- Premiação ----
@@ -172,8 +174,6 @@ namespace FutebolDeBotao
         private void BuildPrize(RectTransform root)
         {
             prizePage = CreateRect(root, "Página Premiação", Vector2.zero, Vector2.zero);
-            prizeAmount = CreateText(prizePage, "Moedas", "+0", 120, FontStyle.Bold, HighlightColor, new Vector2(0f, PrizeAmountY), new Vector2(680f, 150f));
-            CreateText(prizePage, "Palavra moedas", Txt.Get("moedas"), 40, FontStyle.Bold, HighlightColor, new Vector2(0f, PrizeWordY), new Vector2(680f, 50f));
             LayoutPrize();
         }
 
@@ -188,6 +188,14 @@ namespace FutebolDeBotao
         {
             if (prizeFlow != null) Destroy(prizeFlow.gameObject);
             prizeFlow = CreateRect(prizePage, "Fluxo", Vector2.zero, Vector2.zero);
+            // Monta a partir do topo (y = 0, descendo) e no fim centra o bloco.
+            float y = 0f;
+            prizeAmount = CreateText(prizeFlow, "Moedas", $"+{shownCoins}", 120, FontStyle.Bold, HighlightColor,
+                new Vector2(0f, y - AmountHeight * 0.5f), new Vector2(680f, AmountHeight));
+            y -= AmountHeight;
+            CreateText(prizeFlow, "Palavra moedas", Txt.Get("moedas"), 40, FontStyle.Bold, HighlightColor,
+                new Vector2(0f, y - WordHeight * 0.5f), new Vector2(680f, WordHeight));
+            y -= WordHeight + FlowGap;
 
             int baseCoins = PlayerStats.BaseCoins;
             var rows = new List<CoinTable.Row> { CoinTable.Line(Txt.Get("Partida"), CoinTable.Plus(baseCoins)) };
@@ -199,8 +207,8 @@ namespace FutebolDeBotao
             rows.Add(CoinTable.Separator());
             rows.Add(CoinTable.Strong(Txt.Get("Total ganho"), CoinTable.Plus(PrizeTotal), HighlightColor, CoinTable.TotalColor));
             rows.Add(CoinTable.Strong(Txt.Get("Saldo"), Shop.Coins.ToString(), Color.white, CoinTable.BalanceColor));
-            var table = CoinTable.Build(prizeFlow, PrizeTableTop, rows);
-            float y = PrizeTableTop - table.sizeDelta.y - FlowGap;
+            var table = CoinTable.Build(prizeFlow, y, rows);
+            y -= table.sizeDelta.y + FlowGap;
 
             doubleButton = null;
             doubleHint = null;
@@ -215,15 +223,22 @@ namespace FutebolDeBotao
                     label.resizeTextMaxSize = 44;
                     LocalizedText.Attach(label);
                 }
-                y -= DoubleHeight + 4f;
+                y -= DoubleHeight + DoubleHintGap;
                 doubleHint = CreateText(prizeFlow, "Dobrar explicação",
                     Txt.Format("Assista a um anúncio e ganhe mais {0} moedas, o dobro do que esta partida pagou.", PlayerStats.CoinsEarned),
-                    22, FontStyle.Normal, Color.white, new Vector2(0f, y - DoubleHintHeight * 0.5f), new Vector2(640f, DoubleHintHeight));
+                    24, FontStyle.Normal, Color.white, new Vector2(0f, y - DoubleHintHeight * 0.5f), new Vector2(640f, DoubleHintHeight));
                 y -= DoubleHintHeight + FlowGap;
             }
 
             y = BuildChallengeNews(prizeFlow, y);
-            if (MatchSession.InTournamentMatch) BuildTournamentStatus(prizeFlow, y);
+            if (MatchSession.InTournamentMatch)
+            {
+                BuildTournamentStatus(prizeFlow, y);
+                y -= StatusHeight + FlowGap;
+            }
+            // y agora é a altura do bloco (negativa) mais um vão: centra no meio do espaço livre.
+            float height = -(y + FlowGap);
+            prizeFlow.anchoredPosition = new Vector2(0f, PrizeMiddleY + height * 0.5f);
         }
 
         /// <summary>Premiação: até 3 linhas sobre os desafios da partida, a partir de <paramref name="top"/>. Devolve onde o fluxo segue.</summary>
