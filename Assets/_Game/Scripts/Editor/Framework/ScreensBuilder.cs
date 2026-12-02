@@ -244,11 +244,13 @@ namespace FutebolDeBotao.Editor
             // Configurações, Desafios, Ranking e Conquistas (os pequenos só com ícone); Patrocínio acima do Jogar grande;
             // Sair embaixo. Versão e logo da Immersive nos cantos de baixo. Estatísticas fica na aba Carreira do Meu time.
             var modePanel = CreateGroup(canvas, "Como jogar");
-            CreateGameLogo(modePanel, new Vector2(-230f, 470f), new Vector2(220f, 220f));
-            CreateText(modePanel, "Título", GameTitle, 80, new Vector2(100f, 470f), new Vector2(440f, 130f), FontStyle.Bold);
+            // Logo, título e grade presos no topo; Sair no pé; Patrocínio e Jogar no meio (em telas compridas, como 20:9,
+            // o espaço que sobra fica entre os blocos).
+            var gameLogo = CreateGameLogo(modePanel, new Vector2(-230f, 480f), new Vector2(220f, 220f));
+            var menuTitle = CreateText(modePanel, "Título", GameTitle, 80, new Vector2(100f, 480f), new Vector2(440f, 130f), FontStyle.Bold);
             var wide = new Vector2(385f, 110f);
             var square = new Vector2(110f, 110f);
-            const float wideX = -132.5f, firstIconX = 140f, secondIconX = 270f, firstRowY = 290f, secondRowY = 165f;
+            const float wideX = -132.5f, firstIconX = 140f, secondIconX = 270f, firstRowY = 305f, secondRowY = 180f;
             var profileButton = CreateButton(modePanel, "Meu time", "Meu time", new Vector2(wideX, firstRowY), wide, menu.ShowProfile, ButtonStyle.Green);
             var shopButton = CreateButton(modePanel, "Loja", string.Empty, new Vector2(firstIconX, firstRowY), square, menu.ShowShop, ButtonStyle.Green);
             var settingsButton = CreateButton(modePanel, "Configurações", string.Empty, new Vector2(secondIconX, firstRowY), square, menu.ShowSettings,
@@ -269,6 +271,17 @@ namespace FutebolDeBotao.Editor
             TextFit.Shrink(playLabel);
             var quit = CreateButton(modePanel, "Sair", "Sair", new Vector2(0f, -500f), new Vector2(420f, 90f), menu.QuitApp, ButtonStyle.Red);
             quit.gameObject.AddComponent<HideOnWeb>();
+            foreach (var wideButton in new[] { profileButton, challengesButton })
+            {
+                var label = wideButton.GetComponentInChildren<Text>();
+                label.fontSize = 40;
+                TextFit.Shrink(label);
+            }
+            if (gameLogo != null) AnchorVertically(gameLogo, 1f);
+            AnchorVertically(menuTitle.rectTransform, 1f);
+            foreach (var top in new[] { profileButton, shopButton, settingsButton, challengesButton, rankingButton, achievementsButton })
+                AnchorVertically((RectTransform)top.transform, 1f);
+            AnchorVertically((RectTransform)quit.transform, 0f);
             menu.SetChallengesButton(challengesButton);
             menu.SetMenuButtons(sponsorButton, shopButton, settingsButton, rankingButton, achievementsButton);
             // Começa no Jogar (o 8º da lista).
@@ -652,16 +665,29 @@ namespace FutebolDeBotao.Editor
         /// <summary>Ícone do jogo acima do título (Abertura e primeira tela do Menu).</summary>
         private static void CreateGameLogo(Transform canvas) => CreateGameLogo(canvas, new Vector2(0f, 380f), new Vector2(400f, 400f));
 
-        private static void CreateGameLogo(Transform canvas, Vector2 position, Vector2 size)
+        /// <summary>
+        /// Prende um item posto a partir do meio (na tela de referência 720x1280) no topo (<paramref name="anchorY"/> = 1)
+        /// ou no pé (0), no mesmo lugar em 16:9; em telas mais compridas ele acompanha a borda.
+        /// </summary>
+        private static void AnchorVertically(RectTransform rect, float anchorY)
+        {
+            var position = rect.anchoredPosition;
+            rect.anchorMin = new Vector2(rect.anchorMin.x, anchorY);
+            rect.anchorMax = new Vector2(rect.anchorMax.x, anchorY);
+            rect.anchoredPosition = new Vector2(position.x, position.y - (anchorY - 0.5f) * ReferenceResolution.y);
+        }
+
+        private static RectTransform CreateGameLogo(Transform canvas, Vector2 position, Vector2 size)
         {
             var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(GameLogoPath);
-            if (sprite == null) return;
+            if (sprite == null) return null;
             var go = new GameObject("Logo do jogo", typeof(RectTransform));
             go.transform.SetParent(canvas, false);
             Place((RectTransform)go.transform, position, size);
             var image = go.AddComponent<Image>();
             image.sprite = sprite;
             image.raycastTarget = false;
+            return (RectTransform)go.transform;
         }
 
         /// <summary>

@@ -212,17 +212,17 @@ namespace FutebolDeBotao
             sponsorTitle.fontSize = 40;
             TextFit.Shrink(sponsorTitle);
             var top = sponsorTitle.rectTransform;
-            top.anchorMin = new Vector2(0f, 0.48f);
-            top.anchorMax = new Vector2(1f, 1f);
+            top.anchorMin = new Vector2(0f, 0.52f);
+            top.anchorMax = new Vector2(1f, 0.86f);
             top.offsetMin = new Vector2(16f, 0f);
-            top.offsetMax = new Vector2(-16f, -14f);
+            top.offsetMax = new Vector2(-16f, 0f);
             sponsorLine = UiKit.CreateText(sponsorButton.transform, "Linha de baixo", string.Empty, 30, FontStyle.Normal, sponsorTitle.color,
                 Vector2.zero, Vector2.zero, shadow: false);
             TextFit.Shrink(sponsorLine);
             sponsorLine.raycastTarget = false;
             var bottom = sponsorLine.rectTransform;
-            bottom.anchorMin = new Vector2(0f, 0.12f);
-            bottom.anchorMax = new Vector2(1f, 0.5f);
+            bottom.anchorMin = new Vector2(0f, 0.2f);
+            bottom.anchorMax = new Vector2(1f, 0.52f);
             bottom.offsetMin = new Vector2(16f, 0f);
             bottom.offsetMax = new Vector2(-16f, 0f);
             RefreshSponsor();
