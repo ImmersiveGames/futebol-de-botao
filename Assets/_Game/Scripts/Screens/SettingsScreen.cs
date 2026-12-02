@@ -49,6 +49,8 @@ namespace FutebolDeBotao
             open.fromPause = followPauser;
             open.Build(followPauser);
             go.SetActive(true);
+            // Com o banner à mostra, o painel desce para baixo dele (depois de ligar: desligado, o Attach não acha o Canvas).
+            BannerSpace.Attach(open);
         }
 
         private void Close()
