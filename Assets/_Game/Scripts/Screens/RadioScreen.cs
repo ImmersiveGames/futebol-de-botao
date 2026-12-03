@@ -11,11 +11,11 @@ namespace FutebolDeBotao
     /// Tela da Rádio (botão do rádio no Menu): Aleatória ou Em sequência, e a lista das músicas com a caixa de marcar, as
     /// vezes que cada uma toca (1x a 5x), ♪ para ouvir um trecho e, Em sequência, ▲▼ para mudar a ordem. Trancadas aparecem
     /// com o que libera. A última marcada não desmarca. É o que toca na partida quando a linha Músicas das Configurações está
-    /// em Rádio (<see cref="Radio"/>). Monta tudo sozinha num Canvas por cima; cada mudança grava na hora.
+    /// em Rádio (<see cref="Radio"/>). Monta tudo sozinha num Canvas por cima; Salvar e sair grava e fecha.
     /// </summary>
     public sealed class RadioScreen : MonoBehaviour
     {
-        // Medidas num painel de 1160 (720x1280), como os Desafios: título, modo e dica presos em cima, Voltar embaixo e a
+        // Medidas num painel de 1160 (720x1280), como os Desafios: título, modo e dica presos em cima, Salvar e sair embaixo e a
         // lista estica no meio. Vão de 24 entre os blocos.
         private const float PanelWidth = 660f;
         private const float PanelHeight = 1160f;
@@ -71,6 +71,7 @@ namespace FutebolDeBotao
         private void Close()
         {
             StopPreview();
+            GameSave.Save("Rádio");
             OverlayUi.ResumeNavigators(pausedNavigators);
             if (open == this) open = null;
             Destroy(gameObject);
@@ -103,7 +104,7 @@ namespace FutebolDeBotao
             hint = OverlayUi.CreateText(panel, "Dica", string.Empty, 20, FontStyle.Normal, OverlayUi.LabelColor,
                 new Vector2(0f, HintY), new Vector2(620f, 30f));
             BuildList();
-            back = OverlayUi.CreateButton(panel, "Voltar", Txt.Get("Voltar"), new Vector2(0f, BackY), new Vector2(420f, BackHeight), Close,
+            back = OverlayUi.CreateButton(panel, "Salvar e sair", Txt.Get("Salvar e sair"), new Vector2(0f, BackY), new Vector2(420f, BackHeight), Close,
                 ButtonStyle.Red);
             UiKit.StretchVertical(scroll.viewport, ListTop, ListBottom, PanelHeight);
             UiKit.PinChildren(panel, PanelHeight, 0f, -300f, scroll.viewport);
@@ -227,7 +228,7 @@ namespace FutebolDeBotao
         private void SetSequence(bool sequence)
         {
             Radio.Sequence = sequence;
-            Changed();
+            Rebuild();
         }
 
         private void Toggle(RadioTrack track)
@@ -236,25 +237,18 @@ namespace FutebolDeBotao
             if (slot == null) return;
             // A última marcada não desmarca (a Rádio sempre tem uma música).
             if (!Radio.SetOn(track.id, !slot.on)) MessageDialog.Open(Txt.Get("Rádio"), Txt.Get("Deixe pelo menos uma música marcada."), Txt.Get("OK"), null);
-            Changed();
+            Rebuild();
         }
 
         private void StepPlays(RadioTrack track, int step)
         {
             Radio.StepPlays(track.id, step);
-            Changed();
+            Rebuild();
         }
 
         private void Move(RadioTrack track, int direction)
         {
             Radio.Move(track.id, direction);
-            Changed();
-        }
-
-        /// <summary>Cada mudança já vai para o save (gravado no fim do quadro), sem esperar o Voltar.</summary>
-        private void Changed()
-        {
-            GameSave.WriteOnly("Rádio");
             Rebuild();
         }
 
