@@ -42,6 +42,8 @@ namespace FutebolDeBotao.Editor
         private const string GameLogoPath = "Assets/_Game/Art/Logo.png";
         /// <summary>Altura do logo na tela de referência (720 x 1280) e distância das bordas.</summary>
         private const float StudioLogoHeight = 84f;
+        /// <summary>No Menu o logo é menor, para caber embaixo dos botões presos no pé das telas.</summary>
+        private const float MenuStudioLogoHeight = 64f;
         private const float StudioLogoMargin = 24f;
         private const string FeltArtPath = "Assets/_Game/Resources/" + FeltArt.ResourcePath + ".asset";
         /// <summary>Cores das faixas do fundo das telas (as do campo verde listrado).</summary>
@@ -240,6 +242,9 @@ namespace FutebolDeBotao.Editor
             var options = AssetDatabase.LoadAssetAtPath<MatchOptions>(OptionsPath);
             var canvas = CreateCanvas("Menu", 0);
             CreateFieldBackground(canvas);
+            // Logo da Immersive uma vez só, atrás de todas as telas do Menu (antes ficava só no Menu, Jogar e Pergunta do
+            // tutorial e sumia nas outras). Baixo o bastante para não encostar nos botões presos embaixo.
+            CreateStudioLogo(canvas, MenuStudioLogoHeight);
             var menu = canvas.gameObject.AddComponent<MenuScreen>();
 
             // Primeira tela do Menu (wireframe de 02/12): logo do jogo com o nome ao lado; grade com Meu time, Loja e
@@ -302,7 +307,6 @@ namespace FutebolDeBotao.Editor
                 Item(profileButton), Item(shopButton), Item(settingsButton), Item(challengesButton), Item(rankingButton),
                 Item(achievementsButton), Item(play), Item(quit), Item(sponsorButton)
             }, null, 6);
-            CreateStudioLogo(modePanel);
 
             // Jogar (02/12, mesma base do Menu): logo e nome presos em cima; Tutorial, Partida única, Torneio, Liga e Dois
             // jogadores no meio; Voltar preso embaixo (no lugar do Sair).
@@ -338,7 +342,6 @@ namespace FutebolDeBotao.Editor
             {
                 Item(tutorialButton), Item(onePlayer), Item(tournamentButton), Item(leagueButton), Item(twoPlayers), Item(playBack)
             }, playBack, 1);
-            CreateStudioLogo(playPanel);
             menu.SetPlayPanel(playPanel.gameObject);
             playPanel.gameObject.SetActive(false);
 
@@ -361,7 +364,6 @@ namespace FutebolDeBotao.Editor
             if (askLogo != null) AnchorVertically(askLogo, 1f);
             AnchorVertically(askTitle.rectTransform, 1f);
             AddNavigator(askPanel, askNo, Item(askYes), Item(askNo));
-            CreateStudioLogo(askPanel);
             menu.SetTutorialAsk(askPanel.gameObject);
             askPanel.gameObject.SetActive(false);
 
@@ -745,7 +747,7 @@ namespace FutebolDeBotao.Editor
         /// Logo da Immersive no canto inferior direito, pequeno e um pouco transparente. A imagem é grande e vai ser
         /// mostrada bem menor: filtro bilinear com mipmaps para não serrilhar.
         /// </summary>
-        private static void CreateStudioLogo(Transform canvas)
+        private static void CreateStudioLogo(Transform canvas, float height = StudioLogoHeight)
         {
             if (AssetImporter.GetAtPath(StudioLogoPath) is TextureImporter importer &&
                 (importer.filterMode != FilterMode.Bilinear || !importer.mipmapEnabled))
@@ -767,7 +769,7 @@ namespace FutebolDeBotao.Editor
             rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(1f, 0f);
             rect.anchoredPosition = new Vector2(-StudioLogoMargin, StudioLogoMargin);
             float aspect = sprite.rect.width / sprite.rect.height;
-            rect.sizeDelta = new Vector2(StudioLogoHeight * aspect, StudioLogoHeight);
+            rect.sizeDelta = new Vector2(height * aspect, height);
             var image = go.AddComponent<Image>();
             image.sprite = sprite;
             image.preserveAspect = true;
