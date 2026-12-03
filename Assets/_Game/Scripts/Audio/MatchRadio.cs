@@ -10,17 +10,17 @@ namespace FutebolDeBotao
     /// <summary>
     /// Toca o rádio na partida (<see cref="Radio"/>). A Route da partida continua pedindo a música dela ao framework
     /// (assim, ao voltar ao menu, a música do menu sempre volta); quando o framework termina de tocá-la, o rádio troca pela
-    /// escolhida direto no serviço de BGM, ou para (Desligada). Aleatória e música fixa ficam em loop; a Lista começa numa
-    /// sorteada e passa para a próxima da lista a cada <see cref="ListSwitchSeconds"/> (o serviço faz fade out e fade in
-    /// pelos cues). Próxima música troca na hora. Ao trocar, mostra o nome por <see cref="NameSeconds"/> segundos.
+    /// escolhida direto no serviço de BGM, ou para (Desligado). A música fixa fica em loop; na Rádio cada música toca as
+    /// vezes dela (<see cref="Radio.PlaysOf"/>) e, perto do fim da última, passa para a próxima (o serviço faz fade out e
+    /// fade in pelos cues). Próxima música troca na hora. Ao trocar, mostra o nome por <see cref="NameSeconds"/> segundos.
     /// </summary>
     public sealed class MatchRadio : MonoBehaviour
     {
         private const float NameSeconds = 2f;
         private const float FadeSeconds = 0.3f;
         private const float RouteWaitSeconds = 3f;
-        /// <summary>Lista: tempo tocando a mesma música antes de passar para a próxima.</summary>
-        private const float ListSwitchSeconds = 120f;
+        /// <summary>Rádio: na última vez, troca quando faltar isso para acabar (o fade out termina junto com a música).</summary>
+        private const float SwitchLeadSeconds = 0.8f;
 
         [Tooltip("Cue que a Route da partida toca (a Batucada). O rádio só troca depois que ele começar.")]
         [SerializeField] private AudioBgmCueAsset routeCue;
@@ -30,7 +30,9 @@ namespace FutebolDeBotao
         private AudioSource source;
         private RadioTrack current;
         private bool ready;
-        private float playingFor;
+        private int loopsDone;
+        private float lastTime;
+        private bool holdUntilLoop;
         private Text nameText;
         private CanvasGroup nameGroup;
         private Coroutine nameRoutine;
@@ -76,8 +78,8 @@ namespace FutebolDeBotao
         {
             if (instance == null || !instance.ready) return;
             var wanted = Radio.Pick(instance.current);
-            // Aleatória e Lista continuam na música atual (se ela pode tocar); fixa ou desligada troca.
-            if (Radio.IsAuto && instance.current != null && Radio.IsUnlocked(instance.current)) wanted = instance.current;
+            // Na Rádio continua na música atual (se ela está na lista); fixa ou desligado troca.
+            if (Radio.IsRadio && Radio.IsOn(instance.current)) wanted = instance.current;
             instance.Apply(wanted);
         }
 
@@ -99,7 +101,9 @@ namespace FutebolDeBotao
             // Já tocando essa (ou só ela está liberada na Próxima): continua de onde está.
             bool same = service.ActiveCue == track.cue && source != null && source.isPlaying;
             current = track;
-            playingFor = 0f;
+            loopsDone = 0;
+            lastTime = 0f;
+            holdUntilLoop = false;
             if (same)
             {
                 ShowName();
@@ -109,12 +113,28 @@ namespace FutebolDeBotao
             ShowName();
         }
 
-        // Lista: depois de ListSwitchSeconds com a mesma música, passa para a próxima (conta com a pausa aberta também).
+        // Rádio: conta as voltas da música (o tempo do AudioSource volta ao começo) e, na última, troca pouco antes do fim.
+        // Se a próxima for a mesma (só uma marcada), espera a próxima volta para contar de novo.
         private void Update()
         {
-            if (!ready || current == null || !Radio.IsList) return;
-            playingFor += Time.unscaledDeltaTime;
-            if (playingFor >= ListSwitchSeconds) Apply(Radio.Next(current));
+            if (!ready || current == null || !Radio.IsRadio || source == null || source.clip == null) return;
+            if (service.ActiveCue != current.cue || !source.isPlaying) return;
+            float time = source.time;
+            if (time + 0.5f < lastTime)
+            {
+                loopsDone = holdUntilLoop ? 0 : loopsDone + 1;
+                holdUntilLoop = false;
+            }
+            lastTime = time;
+            if (holdUntilLoop || loopsDone < Radio.PlaysOf(current) - 1) return;
+            if (source.clip.length - time > SwitchLeadSeconds) return;
+            var next = Radio.Next(current);
+            if (next != null && next != current) Apply(next);
+            else
+            {
+                loopsDone = 0;
+                holdUntilLoop = true;
+            }
         }
 
         // ---- Nome da música ----

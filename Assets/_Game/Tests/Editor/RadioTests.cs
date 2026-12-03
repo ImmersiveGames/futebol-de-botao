@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace FutebolDeBotao.Tests
 {
-    /// <summary>Rádio da partida: escolha, sorteio, Próxima, músicas trancadas e liberação pelos títulos. Save e lista de mentira.</summary>
+    /// <summary>Músicas da partida: Rádio (aleatória, sequência, vezes, marcadas), fixa, Desligado, trancadas e liberação pelos títulos. Save e lista de mentira.</summary>
     public class RadioTests
     {
         private RadioPlaylist playlist;
@@ -34,11 +34,12 @@ namespace FutebolDeBotao.Tests
         };
 
         [Test]
-        public void SavNovo_EAleatoria_ESoSorteiaLiberadas()
+        public void SaveNovo_ERadioAleatoria_ESoSorteiaLiberadas()
         {
             using (SaveSandbox.Use(new SaveData()))
             {
-                Assert.IsTrue(Radio.IsRandom);
+                Assert.IsTrue(Radio.IsRadio);
+                Assert.IsFalse(Radio.Sequence);
                 for (int i = 0; i < 50; i++)
                 {
                     var id = Radio.Pick().id;
@@ -58,7 +59,7 @@ namespace FutebolDeBotao.Tests
         }
 
         [Test]
-        public void Desligada_NaoToca()
+        public void Desligado_NaoToca()
         {
             using (SaveSandbox.Use(new SaveData()))
             {
@@ -84,7 +85,7 @@ namespace FutebolDeBotao.Tests
         }
 
         [Test]
-        public void Fixa_Trancada_CaiNaAleatoria()
+        public void Fixa_Trancada_CaiNaRadio()
         {
             using (SaveSandbox.Use(new SaveData()))
             {
@@ -109,24 +110,68 @@ namespace FutebolDeBotao.Tests
         }
 
         [Test]
-        public void Lista_VaiNaOrdemPulandoTrancadas_SemMudarAEscolha()
+        public void Sequencia_VaiNaOrdemDaLista_PulandoTrancadasEDesmarcadas()
         {
             using (SaveSandbox.Use(new SaveData()))
             {
-                Radio.Choice = Radio.List;
-                Assert.That(Radio.Pick().id, Is.EqualTo("batucada").Or.EqualTo("funk"));
-                Assert.AreEqual("funk", Radio.Next(Radio.Find("batucada")).id);
+                GameSave.Data.stats.total.tournamentTitles = 1; // frevo liberado
+                Radio.Sequence = true;
+                Radio.Move("frevo", -1); // batucada, rock, frevo, funk
+                Assert.AreEqual("batucada", Radio.Pick().id);
+                Assert.AreEqual("frevo", Radio.Next(Radio.Find("batucada")).id);
+                Assert.AreEqual("funk", Radio.Next(Radio.Find("frevo")).id);
                 Assert.AreEqual("batucada", Radio.Next(Radio.Find("funk")).id);
-                Assert.AreEqual(Radio.List, Radio.Choice);
+                Assert.IsTrue(Radio.SetOn("frevo", false));
+                Assert.AreEqual("funk", Radio.Next(Radio.Find("batucada")).id);
+                Assert.IsTrue(Radio.IsRadio);
             }
         }
 
         [Test]
-        public void Seletor_AleatoriaMusicasDesligada()
+        public void UltimaMarcada_NaoDesmarca()
         {
             using (SaveSandbox.Use(new SaveData()))
             {
-                CollectionAssert.AreEqual(new[] { "", Radio.List, "batucada", "rock", "funk", "frevo", Radio.Off }, Radio.Options());
+                Assert.IsTrue(Radio.SetOn("batucada", false));
+                Assert.IsFalse(Radio.SetOn("funk", false));
+                Assert.IsTrue(Radio.IsOn(Radio.Find("funk")));
+                for (int i = 0; i < 10; i++) Assert.AreEqual("funk", Radio.Pick().id);
+            }
+        }
+
+        [Test]
+        public void Vezes_DeUmACinco_DandoAVolta()
+        {
+            using (SaveSandbox.Use(new SaveData()))
+            {
+                var funk = Radio.Find("funk");
+                Assert.AreEqual(Radio.DefaultPlays, Radio.PlaysOf(funk));
+                for (int i = 0; i < 3; i++) Radio.StepPlays("funk", 1);
+                Assert.AreEqual(5, Radio.PlaysOf(funk));
+                Radio.StepPlays("funk", 1);
+                Assert.AreEqual(1, Radio.PlaysOf(funk));
+                Radio.StepPlays("funk", -1);
+                Assert.AreEqual(5, Radio.PlaysOf(funk));
+            }
+        }
+
+        [Test]
+        public void ListaAntiga_ViraRadioEmSequencia()
+        {
+            using (SaveSandbox.Use(new SaveData()))
+            {
+                GameSave.Data.settings.radio = Radio.LegacyList;
+                Assert.IsTrue(Radio.IsRadio);
+                Assert.IsTrue(Radio.Sequence);
+            }
+        }
+
+        [Test]
+        public void Seletor_RadioMusicasDesligado()
+        {
+            using (SaveSandbox.Use(new SaveData()))
+            {
+                CollectionAssert.AreEqual(new[] { "", "batucada", "rock", "funk", "frevo", Radio.Off }, Radio.Options());
             }
         }
     }

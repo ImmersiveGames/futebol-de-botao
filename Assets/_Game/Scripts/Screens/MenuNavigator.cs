@@ -63,6 +63,8 @@ namespace FutebolDeBotao
 
         /// <summary>Item onde o cursor está (nulo sem itens).</summary>
         public MenuEntry Current => items.Length > 0 && index >= 0 && index < items.Length ? items[index] : null;
+        /// <summary>Posição do item escolhido (para uma tela que remonta a lista voltar ao mesmo lugar).</summary>
+        public int Index => index;
 
         public void SetFrameColor(Color color) => frameColor = color;
 

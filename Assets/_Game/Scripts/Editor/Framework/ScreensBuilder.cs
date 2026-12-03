@@ -260,7 +260,8 @@ namespace FutebolDeBotao.Editor
             const float wideX = -132.5f, firstIconX = 140f, secondIconX = 270f, firstRowY = 305f, secondRowY = 180f;
             var profileButton = CreateButton(modePanel, "Meu time", "Meu time", new Vector2(wideX, firstRowY), wide, menu.ShowProfile, ButtonStyle.Green);
             var shopButton = CreateButton(modePanel, "Loja", string.Empty, new Vector2(firstIconX, firstRowY), square, menu.ShowShop, ButtonStyle.Green);
-            var settingsButton = CreateButton(modePanel, "Configurações", string.Empty, new Vector2(secondIconX, firstRowY), square, menu.ShowSettings,
+            // Rádio no lugar das Configurações (03/12); a engrenagem foi para a linha de baixo.
+            var radioButton = CreateButton(modePanel, "Rádio", string.Empty, new Vector2(secondIconX, firstRowY), square, menu.ShowRadio,
                 ButtonStyle.Green);
             // Desafios em laranja, para chamar atenção (bolinha de aviso posta pelo MenuScreen).
             var challengesButton = CreateButton(modePanel, "Desafios", "Desafios", new Vector2(wideX, secondRowY), wide, menu.ShowChallenges,
@@ -270,16 +271,20 @@ namespace FutebolDeBotao.Editor
             var achievementsButton = CreateButton(modePanel, "Conquistas", string.Empty, new Vector2(secondIconX, secondRowY), square,
                 menu.ShowAchievements, ButtonStyle.Green);
             // Patrocínio: os textos (título e linha de baixo) o MenuScreen escreve e atualiza.
-            // Jogar grande no meio do espaço entre a grade (base em 125) e a linha de baixo (topo em -460).
-            var play = CreateButton(modePanel, "Jogar", "Jogar", new Vector2(0f, -167f), new Vector2(520f, 190f), menu.ShowPlay, ButtonStyle.Yellow);
+            // Jogar grande no meio do espaço entre a grade (base em 125) e a linha de baixo (topo em -430).
+            var play = CreateButton(modePanel, "Jogar", "Jogar", new Vector2(0f, -152.5f), new Vector2(520f, 190f), menu.ShowPlay, ButtonStyle.Yellow);
             var playLabel = play.GetComponentInChildren<Text>();
             playLabel.fontSize = 58;
             TextFit.Shrink(playLabel);
-            // Linha de baixo (02/12): Sair à esquerda e Patrocínio à direita (texto curto, o MenuScreen escreve), como Voltar/Salvar, mesmo tamanho e vão de 20.
-            var bottomButton = new Vector2(250f, 80f);
-            var sponsorButton = CreateButton(modePanel, "Patrocínio", "Patrocínio", new Vector2(135f, -500f), bottomButton, menu.ShowSponsor,
+            // Linha de baixo (03/12): Sair | Patrocínio | Configurações, com a largura da grade (-325 a 325), altura 110 e vãos de
+            // 20; a engrenagem fica embaixo da coluna da Rádio/Conquistas. O texto do Patrocínio o MenuScreen escreve.
+            const float bottomY = -485f;
+            var bottomButton = new Vector2(250f, 110f);
+            var quit = CreateButton(modePanel, "Sair", "Sair", new Vector2(-200f, bottomY), bottomButton, menu.QuitApp, ButtonStyle.Red);
+            var sponsorButton = CreateButton(modePanel, "Patrocínio", "Patrocínio", new Vector2(70f, bottomY), bottomButton, menu.ShowSponsor,
                 ButtonStyle.Blue);
-            var quit = CreateButton(modePanel, "Sair", "Sair", new Vector2(-135f, -500f), bottomButton, menu.QuitApp, ButtonStyle.Red);
+            var settingsButton = CreateButton(modePanel, "Configurações", string.Empty, new Vector2(secondIconX, bottomY), square, menu.ShowSettings,
+                ButtonStyle.Green);
             foreach (var small in new[] { sponsorButton, quit })
             {
                 var label = small.GetComponentInChildren<Text>();
@@ -295,17 +300,18 @@ namespace FutebolDeBotao.Editor
             }
             if (gameLogo != null) AnchorVertically(gameLogo, 1f);
             AnchorVertically(menuTitle.rectTransform, 1f);
-            foreach (var top in new[] { profileButton, shopButton, settingsButton, challengesButton, rankingButton, achievementsButton })
+            foreach (var top in new[] { profileButton, shopButton, radioButton, challengesButton, rankingButton, achievementsButton })
                 AnchorVertically((RectTransform)top.transform, 1f);
             AnchorVertically((RectTransform)quit.transform, 0f);
             AnchorVertically((RectTransform)sponsorButton.transform, 0f);
+            AnchorVertically((RectTransform)settingsButton.transform, 0f);
             menu.SetChallengesButton(challengesButton);
-            menu.SetMenuButtons(sponsorButton, quit, shopButton, settingsButton, rankingButton, achievementsButton);
+            menu.SetMenuButtons(sponsorButton, quit, shopButton, radioButton, rankingButton, achievementsButton, settingsButton);
             // Começa no Jogar (o 7º da lista).
             modePanel.gameObject.AddComponent<MenuNavigator>().Configure(new[]
             {
-                Item(profileButton), Item(shopButton), Item(settingsButton), Item(challengesButton), Item(rankingButton),
-                Item(achievementsButton), Item(play), Item(quit), Item(sponsorButton)
+                Item(profileButton), Item(shopButton), Item(radioButton), Item(challengesButton), Item(rankingButton),
+                Item(achievementsButton), Item(play), Item(quit), Item(sponsorButton), Item(settingsButton)
             }, null, 6);
 
             // Jogar (02/12, mesma base do Menu): logo e nome presos em cima; Tutorial, Partida única, Torneio, Liga e Dois

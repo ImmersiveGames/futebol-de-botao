@@ -8,7 +8,7 @@ namespace FutebolDeBotao
 {
     /// <summary>
     /// Tela Configurações (Menu e pausa): Idioma (<see cref="Txt"/>), Volume geral, Música e Efeitos de 0% a 100%
-    /// (<see cref="GameVolume"/>), Rádio da partida (<see cref="Radio"/>: Aleatória, uma música ou Desligada; as trancadas
+    /// (<see cref="GameVolume"/>), Músicas da partida (<see cref="Radio"/>: Rádio, uma música ou Desligado; as trancadas
     /// aparecem em cinza com o que libera), mais o botão da política de privacidade (abre o site). Monta a UI
     /// sozinha num Canvas próprio por cima de tudo, com o fundo escurecido; enquanto aberta, os outros menus não respondem ao
     /// teclado/controle. Mudar um volume vale na hora (o clique das setas já sai no volume novo); Voltar grava e fecha.
@@ -106,7 +106,7 @@ namespace FutebolDeBotao
             Refresh();
         }
 
-        /// <summary>Aleatória, as músicas, Desligada (dá a volta). Música trancada só aparece; a escolha gravada não muda.</summary>
+        /// <summary>Músicas: Rádio, as músicas, Desligado (dá a volta). Música trancada só aparece; a escolha gravada não muda.</summary>
         private void ChangeRadio(int step)
         {
             int count = radioOptions.Count;
@@ -205,7 +205,7 @@ namespace FutebolDeBotao
             var music = CreateArrowRow(panel, "Música", row -= Step, ChangeMusic, out musicLabel);
             radioOptions = Radio.Options();
             radioIndex = Mathf.Max(0, radioOptions.IndexOf(Radio.Choice));
-            var radio = CreateArrowRow(panel, "Rádio", row -= Step, ChangeRadio, out radioLabel);
+            var radio = CreateArrowRow(panel, "Músicas", row -= Step, ChangeRadio, out radioLabel);
             radioHint = CreateText(panel, "Rádio: como liberar", string.Empty, 18, FontStyle.Normal, LabelColor,
                 new Vector2(ValueX, row - Step * 0.5f), new Vector2(ValueWidth + 40f, 22f));
             var effects = CreateArrowRow(panel, "Efeitos", row -= Step, ChangeEffects, out effectsLabel);

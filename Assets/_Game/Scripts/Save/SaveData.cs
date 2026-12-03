@@ -173,12 +173,29 @@ namespace FutebolDeBotao
             public string leagueId;
             /// <summary>Turnos da liga escolhidos por último (1 ou 2; 0 = o padrão do asset).</summary>
             public int leagueLegs;
-            /// <summary>Rádio da partida (<see cref="Radio"/>): vazio = Aleatória, "off" = Desligada, senão o id da música.</summary>
+            /// <summary>Músicas da partida (<see cref="Radio"/>): vazio = Rádio (a lista abaixo), "off" = Desligado, senão o id
+            /// da música fixa. "list" é legado (a Lista antiga) e vira Rádio em sequência.</summary>
             public string radio = "";
+            /// <summary>Rádio: falso = Aleatória (sorteia a ordem), verdadeiro = Em sequência (a ordem de <see cref="radioList"/>).</summary>
+            public bool radioSequence;
+            /// <summary>A lista da Rádio, na ordem do jogador: cada música marcada ou não e quantas vezes toca. Músicas novas
+            /// entram no fim, marcadas (o <see cref="Radio"/> completa a lista).</summary>
+            public List<RadioSlot> radioList = new();
 
             // ---- Legado: só servem para converter saves antigos (GameSave, passos de versão). O jogo não usa. ----
             /// <summary>Música Ligado/Desligado (até a versão 9; o passo da versão 10 converte); agora vale <see cref="musicVolume"/>.</summary>
             public bool music = true;
+        }
+
+        /// <summary>Uma música na lista da Rádio.</summary>
+        [Serializable]
+        public sealed class RadioSlot
+        {
+            public string id;
+            /// <summary>Marcada: entra na Rádio.</summary>
+            public bool on = true;
+            /// <summary>Quantas vezes toca do começo ao fim antes de passar para a próxima (1 a 5).</summary>
+            public int plays = Radio.DefaultPlays;
         }
 
         [Serializable]

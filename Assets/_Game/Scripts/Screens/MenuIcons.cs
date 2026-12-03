@@ -4,8 +4,8 @@ using UnityEngine;
 namespace FutebolDeBotao
 {
     /// <summary>
-    /// Ícones dos botões pequenos do Menu (Loja, Configurações, Ranking e Conquistas). Com um sprite (arquivo ou recorte de folha) em
-    /// Resources/IconesMenu com o nome do ícone (Loja, Configuracoes, Ranking, Conquistas), usa ele; senão, um desenho
+    /// Ícones dos botões pequenos do Menu (Loja, Rádio, Ranking, Conquistas e Configurações). Com um sprite (arquivo ou recorte de folha) em
+    /// Resources/IconesMenu com o nome do ícone (Loja, Radio, Ranking, Conquistas, Configuracoes), usa ele; senão, um desenho
     /// PROVISÓRIO de 16x16 feito aqui, só para marcar o lugar até a arte do usuário chegar.
     /// </summary>
     public static class MenuIcons
@@ -15,6 +15,7 @@ namespace FutebolDeBotao
         public const string Settings = "Configuracoes";
         public const string Ranking = "Ranking";
         public const string Achievements = "Conquistas";
+        public const string Radio = "Radio";
 
         private static readonly Dictionary<string, Sprite> cache = new();
 
@@ -95,6 +96,25 @@ namespace FutebolDeBotao
                 ".....YYYYYY.....",
                 "....YYYYYYYY....",
                 "....YYYYYYYY....",
+                "................",
+            },
+            [Radio] = new[]
+            {
+                "................",
+                "...........W....",
+                ".........WW.....",
+                ".......WW.......",
+                ".....WW.........",
+                "..WWWWWWWWWWWW..",
+                "..W..........W..",
+                "..W.WWW..YYY.W..",
+                "..W.W.W......W..",
+                "..W.WWW..YYY.W..",
+                "..W..........W..",
+                "..W.WWW..YYY.W..",
+                "..W..........W..",
+                "..WWWWWWWWWWWW..",
+                "................",
                 "................",
             },
         };

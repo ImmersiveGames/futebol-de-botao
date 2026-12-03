@@ -157,16 +157,19 @@ namespace FutebolDeBotao
 
         private Text sponsorTitle;
         private Button quitButton;
-        /// <summary>Lugar do Sair ao lado do Patrocínio (sem Patrocínio ele vai para o meio).</summary>
-        private float quitX;
         private float sponsorRefresh;
 
-        public void SetMenuButtons(Button sponsor, Button quit, Button shop, Button settings, Button ranking, Button achievements)
+        /// <summary>Botões da primeira tela: os pequenos com ícone são Loja, Rádio, Ranking e Conquistas (grade) e
+        /// Configurações (linha de baixo, ao lado do Patrocínio).</summary>
+        public void SetMenuButtons(Button sponsor, Button quit, Button shop, Button radio, Button ranking, Button achievements, Button settings)
         {
             sponsorButton = sponsor;
             quitButton = quit;
-            iconButtons = new[] { shop, settings, ranking, achievements };
+            iconButtons = new[] { shop, radio, ranking, achievements, settings };
         }
+
+        /// <summary>Rádio: a lista de músicas da partida (<see cref="RadioScreen"/>).</summary>
+        public void ShowRadio() => RadioScreen.Open();
 
         /// <summary>"Patrocínio": o pop-up do bônus (progresso dos 3 anúncios ou o tempo que falta).</summary>
         public void ShowSponsor() => SponsorDialog.Open(RefreshSponsor);
@@ -201,7 +204,7 @@ namespace FutebolDeBotao
         private void CreateMenuIcons()
         {
             if (iconButtons == null) return;
-            string[] names = { MenuIcons.Shop, MenuIcons.Settings, MenuIcons.Ranking, MenuIcons.Achievements };
+            string[] names = { MenuIcons.Shop, MenuIcons.Radio, MenuIcons.Ranking, MenuIcons.Achievements, MenuIcons.Settings };
             for (int i = 0; i < iconButtons.Length && i < names.Length; i++)
             {
                 var button = iconButtons[i];
@@ -224,7 +227,6 @@ namespace FutebolDeBotao
         /// <summary>O texto do Patrocínio: uma linha curta (progresso ou tempo do bônus), escrita pelo <see cref="RefreshSponsor"/>.</summary>
         private void CreateSponsorTexts()
         {
-            if (quitButton != null) quitX = ((RectTransform)quitButton.transform).anchoredPosition.x;
             if (sponsorButton == null) return;
             sponsorTitle = OverlayUi.Label(sponsorButton);
             if (sponsorTitle == null) return;
@@ -248,12 +250,7 @@ namespace FutebolDeBotao
             bool active = Sponsorship.Active;
             bool shown = active || Ads.RewardedAvailable;
             if (sponsorButton.gameObject.activeSelf != shown) sponsorButton.gameObject.SetActive(shown);
-            // Sem Patrocínio, o Sair fica sozinho no meio da linha.
-            if (quitButton != null)
-            {
-                var quit = (RectTransform)quitButton.transform;
-                quit.anchoredPosition = new Vector2(shown ? quitX : 0f, quit.anchoredPosition.y);
-            }
+            // Sem Patrocínio o Sair fica no lugar dele (a engrenagem continua na ponta da linha).
             if (!shown) return;
             if (active)
             {
