@@ -11,7 +11,7 @@ namespace FutebolDeBotao
     /// Tela da Rádio (botão do rádio no Menu): Aleatória ou Em sequência, e a lista das músicas com a caixa de marcar, as
     /// vezes que cada uma toca (1x a 5x), ♪ para ouvir um trecho e, Em sequência, ▲▼ para mudar a ordem. Trancadas aparecem
     /// com o que libera. A última marcada não desmarca. É o que toca na partida quando a linha Músicas das Configurações está
-    /// em Rádio (<see cref="Radio"/>). Monta tudo sozinha num Canvas por cima; Voltar grava e fecha.
+    /// em Rádio (<see cref="Radio"/>). Monta tudo sozinha num Canvas por cima; cada mudança grava na hora.
     /// </summary>
     public sealed class RadioScreen : MonoBehaviour
     {
@@ -71,7 +71,6 @@ namespace FutebolDeBotao
         private void Close()
         {
             StopPreview();
-            GameSave.Save("Rádio");
             OverlayUi.ResumeNavigators(pausedNavigators);
             if (open == this) open = null;
             Destroy(gameObject);
@@ -228,7 +227,7 @@ namespace FutebolDeBotao
         private void SetSequence(bool sequence)
         {
             Radio.Sequence = sequence;
-            Rebuild();
+            Changed();
         }
 
         private void Toggle(RadioTrack track)
@@ -237,18 +236,25 @@ namespace FutebolDeBotao
             if (slot == null) return;
             // A última marcada não desmarca (a Rádio sempre tem uma música).
             if (!Radio.SetOn(track.id, !slot.on)) MessageDialog.Open(Txt.Get("Rádio"), Txt.Get("Deixe pelo menos uma música marcada."), Txt.Get("OK"), null);
-            Rebuild();
+            Changed();
         }
 
         private void StepPlays(RadioTrack track, int step)
         {
             Radio.StepPlays(track.id, step);
-            Rebuild();
+            Changed();
         }
 
         private void Move(RadioTrack track, int direction)
         {
             Radio.Move(track.id, direction);
+            Changed();
+        }
+
+        /// <summary>Cada mudança já vai para o save (gravado no fim do quadro), sem esperar o Voltar.</summary>
+        private void Changed()
+        {
+            GameSave.WriteOnly("Rádio");
             Rebuild();
         }
 
