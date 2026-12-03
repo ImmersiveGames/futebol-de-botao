@@ -19,8 +19,14 @@ namespace FutebolDeBotao
     {
         // Cartão com as setas nas colunas dos lados: 225 + 85 + 4 + 36 = 350, dentro dos 360 da metade da largura (720).
         private const float ColumnX = 225f;
-        private const float FirstCardY = 230f;
-        private const float CardSpacing = 130f;
+        // Título, instruções, cabeçalhos e cartões presos em cima; aviso e Voltar embaixo. Vão de 24 entre os blocos.
+        private const float TitleY = 545f;
+        private const float InstructionsY = 421f;
+        private const float HeadersY = 316f;
+        private const float FirstCardY = 217f;
+        private const float CardSpacing = 124f;
+        private const float BackY = -500f;
+        private const float StatusY = -376f;
         private static readonly Vector2 CardSize = new(170f, 100f);
         private static readonly Vector2 ArrowSize = new(36f, 100f);
         /// <summary>
@@ -286,20 +292,22 @@ namespace FutebolDeBotao
             built = true;
             var root = (RectTransform)transform;
 
-            LocalizedText.Attach(CreateText(root, "Título", "Controles", 52, FontStyle.Bold, Color.white, new Vector2(0f, 520f), new Vector2(680f, 90f)));
-            instructions = CreateText(root, "Instruções", string.Empty, 24, FontStyle.Normal, Color.white, new Vector2(0f, 420f), new Vector2(660f, 110f));
-            LocalizedText.Attach(CreateText(root, "Jogador 1", "Jogador 1", 30, FontStyle.Bold, Color.white, new Vector2(-ColumnX, 330f), new Vector2(220f, 50f)));
-            LocalizedText.Attach(CreateText(root, "Dispositivos", "Dispositivos", 24, FontStyle.Normal, Color.white, new Vector2(0f, 330f), new Vector2(220f, 50f)));
-            secondHeader = CreateText(root, "Jogador 2", "Jogador 2", 30, FontStyle.Bold, Color.white, new Vector2(ColumnX, 330f), new Vector2(220f, 50f));
+            LocalizedText.Attach(CreateText(root, "Título", "Controles", 52, FontStyle.Bold, Color.white, new Vector2(0f, TitleY), new Vector2(680f, 90f)));
+            instructions = CreateText(root, "Instruções", string.Empty, 24, FontStyle.Normal, Color.white, new Vector2(0f, InstructionsY), new Vector2(660f, 110f));
+            LocalizedText.Attach(CreateText(root, "Jogador 1", "Jogador 1", 30, FontStyle.Bold, Color.white, new Vector2(-ColumnX, HeadersY), new Vector2(220f, 50f)));
+            LocalizedText.Attach(CreateText(root, "Dispositivos", "Dispositivos", 24, FontStyle.Normal, Color.white, new Vector2(0f, HeadersY), new Vector2(220f, 50f)));
+            secondHeader = CreateText(root, "Jogador 2", "Jogador 2", 30, FontStyle.Bold, Color.white, new Vector2(ColumnX, HeadersY), new Vector2(220f, 50f));
             LocalizedText.Attach(secondHeader);
-            status = CreateText(root, "Aviso", string.Empty, 26, FontStyle.Bold, new Color(1f, 0.85f, 0.25f), new Vector2(0f, -330f), new Vector2(660f, 110f));
+            status = CreateText(root, "Aviso", string.Empty, 26, FontStyle.Bold, new Color(1f, 0.85f, 0.25f), new Vector2(0f, StatusY), new Vector2(660f, 110f));
 
             cards = CreateRect(root, "Dispositivos", Vector2.zero, Vector2.zero);
-            var back = CreateButton(root, "Voltar", "Voltar", new Vector2(0f, -450f), new Vector2(240f, 70f), () =>
+            var back = CreateButton(root, "Voltar", "Voltar", new Vector2(0f, BackY), new Vector2(420f, 90f), () =>
             {
                 if (menu != null) menu.ShowPlay();
             }, ButtonStyle.Red);
             LocalizedText.Attach(back.GetComponentInChildren<Text>());
+            UiKit.PinChildren(root, 0f, -300f, cards);
+            UiKit.PinVertical(cards, 1f);
         }
 
         private void BuildCard(Entry entry, string label)

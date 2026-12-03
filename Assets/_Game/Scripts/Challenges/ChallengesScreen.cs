@@ -19,9 +19,17 @@ namespace FutebolDeBotao
         private const float PanelHeight = 1160f;
         private const float CardWidth = 600f;
         private const float CardHeight = 160f;
+        // Medidas num painel de 1160 (720x1280); o painel estica com a tela, o topo (título, sequência, abas, tempo) fica
+        // preso em cima, o Voltar embaixo e a lista estica no meio. Vão de 24 entre os blocos.
+        private const float Gap = 24f;
         private const float StreakY = 375f;
-        private const float ListTop = 150f;
-        private const float ListBottom = -440f;
+        private const float StreakHeight = 190f;
+        private const float TabsY = StreakY - StreakHeight * 0.5f - Gap - 32f;
+        private const float TimerY = TabsY - 32f - 8f - 15f;
+        private const float ListTop = TimerY - 15f - 12f;
+        private const float BackY = -500f;
+        private const float BackHeight = 80f;
+        private const float ListBottom = BackY + BackHeight * 0.5f + Gap;
         private const float ListWidth = 620f;
         private static readonly Color CardColor = new(0f, 0f, 0f, 0.45f);
         private static readonly Color DoneCardColor = new(0.25f, 0.2f, 0f, 0.6f);
@@ -98,15 +106,18 @@ namespace FutebolDeBotao
             panel = OverlayUi.CreatePanel(root, new Vector2(PanelWidth, PanelHeight));
             LocalizedText.Attach(OverlayUi.CreateText(panel, "Título", "Desafios", 48, FontStyle.Bold, Color.white,
                 new Vector2(0f, 530f), new Vector2(600f, 70f)));
-            todayTab = OverlayUi.CreateButton(panel, "Hoje", Txt.Get("Hoje"), new Vector2(-110f, 230f), new Vector2(200f, 64f),
+            todayTab = OverlayUi.CreateButton(panel, "Hoje", Txt.Get("Hoje"), new Vector2(-110f, TabsY), new Vector2(200f, 64f),
                 () => ShowPage(false));
-            weekTab = OverlayUi.CreateButton(panel, "Semana", Txt.Get("Semana"), new Vector2(110f, 230f), new Vector2(200f, 64f),
+            weekTab = OverlayUi.CreateButton(panel, "Semana", Txt.Get("Semana"), new Vector2(110f, TabsY), new Vector2(200f, 64f),
                 () => ShowPage(true));
             timerLabel = OverlayUi.CreateText(panel, "Tempo", string.Empty, 22, FontStyle.Normal, OverlayUi.LabelColor,
-                new Vector2(0f, 175f), new Vector2(600f, 30f));
+                new Vector2(0f, TimerY), new Vector2(600f, 30f));
             BuildList();
-            back = OverlayUi.CreateButton(panel, "Voltar", Txt.Get("Voltar"), new Vector2(0f, -500f), new Vector2(420f, 80f), Close,
+            back = OverlayUi.CreateButton(panel, "Voltar", Txt.Get("Voltar"), new Vector2(0f, BackY), new Vector2(420f, BackHeight), Close,
                 ButtonStyle.Red);
+            UiKit.StretchVertical(scroll.viewport, ListTop, ListBottom, PanelHeight);
+            UiKit.PinChildren(panel, PanelHeight, 0f, -300f, scroll.viewport);
+            UiKit.StretchVertical(panel, PanelHeight * 0.5f, -PanelHeight * 0.5f);
 
             pausedNavigators.AddRange(OverlayUi.PauseNavigators(gameObject));
             navigator = gameObject.AddComponent<MenuNavigator>();
@@ -164,6 +175,7 @@ namespace FutebolDeBotao
             if (this == null) return;
             if (streak != null) Destroy(streak.gameObject);
             streak = OverlayUi.CreateRect(panel, "Sequência", Vector2.zero, Vector2.zero);
+            UiKit.PinVertical(streak, 1f, PanelHeight);
             layer = streak;
             BuildStreak(StreakY);
 

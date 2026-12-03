@@ -137,27 +137,30 @@ namespace FutebolDeBotao
 
         /// <summary>
         /// Prende <paramref name="rect"/> (âncora no centro do pai, que tem a altura da tela) em cima (1), embaixo (0) ou no
-        /// meio (0,5), no mesmo lugar em 720x1280.
+        /// meio (0,5), no mesmo lugar em 720x1280. <paramref name="parentHeight"/>: altura do pai em 720x1280 quando ele não
+        /// é a tela inteira (um painel com margem); 0 = a tela.
         /// </summary>
-        public static void PinVertical(RectTransform rect, float anchorY)
+        public static void PinVertical(RectTransform rect, float anchorY, float parentHeight = 0f)
         {
+            float half = parentHeight > 0f ? parentHeight * 0.5f : HalfReference;
             var position = rect.anchoredPosition;
             rect.anchorMin = new Vector2(rect.anchorMin.x, anchorY);
             rect.anchorMax = new Vector2(rect.anchorMax.x, anchorY);
-            rect.anchoredPosition = new Vector2(position.x, position.y - (anchorY - 0.5f) * 2f * HalfReference);
+            rect.anchoredPosition = new Vector2(position.x, position.y - (anchorY - 0.5f) * 2f * half);
         }
 
         /// <summary>
         /// Estica <paramref name="rect"/> na altura: a borda de cima fica presa ao topo do pai e a de baixo ao fundo, nos
         /// lugares <paramref name="top"/> e <paramref name="bottom"/> de 720x1280 (a partir do centro). Largura e x não mudam.
         /// </summary>
-        public static void StretchVertical(RectTransform rect, float top, float bottom)
+        public static void StretchVertical(RectTransform rect, float top, float bottom, float parentHeight = 0f)
         {
+            float half = parentHeight > 0f ? parentHeight * 0.5f : HalfReference;
             float x = rect.anchoredPosition.x, width = rect.sizeDelta.x;
             rect.anchorMin = new Vector2(0.5f, 0f);
             rect.anchorMax = new Vector2(0.5f, 1f);
-            rect.offsetMin = new Vector2(x - width * 0.5f, bottom + HalfReference);
-            rect.offsetMax = new Vector2(x + width * 0.5f, top - HalfReference);
+            rect.offsetMin = new Vector2(x - width * 0.5f, bottom + half);
+            rect.offsetMax = new Vector2(x + width * 0.5f, top - half);
         }
 
         /// <summary>
@@ -165,7 +168,12 @@ namespace FutebolDeBotao
         /// <paramref name="bottomFrom"/> embaixo, o resto no meio. Filho sem tamanho (linha que só agrupa) vale pela altura do
         /// primeiro filho dele; vazio, fica como está. Pula <paramref name="skip"/> e quem já está esticado.
         /// </summary>
-        public static void PinChildren(RectTransform parent, float topFrom, float bottomFrom, params RectTransform[] skip)
+        public static void PinChildren(RectTransform parent, float topFrom, float bottomFrom, params RectTransform[] skip) =>
+            PinChildren(parent, 0f, topFrom, bottomFrom, skip);
+
+        /// <summary><see cref="PinChildren(RectTransform, float, float, RectTransform[])"/> num pai de altura
+        /// <paramref name="parentHeight"/> (em 720x1280; 0 = a tela).</summary>
+        public static void PinChildren(RectTransform parent, float parentHeight, float topFrom, float bottomFrom, params RectTransform[] skip)
         {
             foreach (Transform child in parent)
             {
@@ -177,8 +185,8 @@ namespace FutebolDeBotao
                     if (rect.childCount == 0 || rect.GetChild(0) is not RectTransform first) continue;
                     y += first.anchoredPosition.y;
                 }
-                if (y > topFrom) PinVertical(rect, 1f);
-                else if (y < bottomFrom) PinVertical(rect, 0f);
+                if (y > topFrom) PinVertical(rect, 1f, parentHeight);
+                else if (y < bottomFrom) PinVertical(rect, 0f, parentHeight);
             }
         }
     }

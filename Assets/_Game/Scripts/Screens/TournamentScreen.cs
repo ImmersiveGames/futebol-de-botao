@@ -21,7 +21,15 @@ namespace FutebolDeBotao
     /// </summary>
     public sealed class TournamentScreen : MonoBehaviour
     {
-        private const float TabY = 400f;
+        // Chave: título e situação presos em cima, Voltar/Jogar embaixo, a lista estica no meio; vão igual entre os blocos.
+        private const float Gap = 24f;
+        private const float StatusY = 475f;
+        private const float StatusHeight = 70f;
+        private const float TabY = StatusY - StatusHeight * 0.5f - Gap - 36f;
+        private const float BracketButtonsY = -510f;
+        private const float BracketButtonsHeight = 80f;
+        private const float ListTop = TabY - 36f - Gap;
+        private const float ListBottom = BracketButtonsY + BracketButtonsHeight * 0.5f + Gap;
         private const float TabSpacing = 176f;
         private static readonly Vector2 TabSize = new(164f, 72f);
         private static readonly Vector2 ListCenter = new(0f, -40f);
@@ -248,7 +256,7 @@ namespace FutebolDeBotao
             };
             content.sizeDelta = new Vector2(0f, y);
             scroll.velocity = Vector2.zero;
-            float overflow = Mathf.Max(0f, y - (ListSize.y - 2f * ListPadding));
+            float overflow = Mathf.Max(0f, y - scroll.viewport.rect.height);
             content.anchoredPosition = new Vector2(0f, Mathf.Clamp(scrollTo, 0f, overflow));
         }
 
@@ -612,11 +620,13 @@ namespace FutebolDeBotao
             var page = CreateRect(root, "Torneio em andamento", Vector2.zero, Vector2.zero);
             Stretch(page, Vector2.zero, Vector2.one, 0f);
             askPage = page.gameObject;
-            askTitle = CreateText(page, "Título", "Torneio em andamento", 52, FontStyle.Bold, Color.white, new Vector2(0f, 300f), new Vector2(680f, 90f));
-            askQuestion = CreateText(page, "Pergunta", "-", 30, FontStyle.Normal, Color.white, new Vector2(0f, 170f), new Vector2(640f, 140f));
-            var go = CreateButton(page, "Continuar", "Continuar", new Vector2(0f, -40f), new Vector2(420f, 90f), Continue, ButtonStyle.Yellow);
-            var fresh = CreateButton(page, "Novo torneio", "Novo torneio", new Vector2(0f, -150f), new Vector2(420f, 90f), NewTournament);
-            var back = CreateButton(page, "Voltar", "Voltar", new Vector2(0f, -260f), new Vector2(420f, 90f), () => menu.ShowPlay(), ButtonStyle.Red);
+            // Título preso em cima, Voltar embaixo (como no painel Jogar); pergunta e escolhas num bloco centrado, vão de 24.
+            askTitle = CreateText(page, "Título", "Torneio em andamento", 52, FontStyle.Bold, Color.white, new Vector2(0f, 545f), new Vector2(680f, 90f));
+            askQuestion = CreateText(page, "Pergunta", "-", 30, FontStyle.Normal, Color.white, new Vector2(0f, 114f), new Vector2(640f, 140f));
+            var go = CreateButton(page, "Continuar", "Continuar", new Vector2(0f, -20f), new Vector2(420f, 90f), Continue, ButtonStyle.Yellow);
+            var fresh = CreateButton(page, "Novo torneio", "Novo torneio", new Vector2(0f, -134f), new Vector2(420f, 90f), NewTournament);
+            var back = CreateButton(page, "Voltar", "Voltar", new Vector2(0f, -500f), new Vector2(420f, 90f), () => menu.ShowPlay(), ButtonStyle.Red);
+            UiKit.PinChildren(page, 300f, -450f);
             var navigator = page.gameObject.AddComponent<MenuNavigator>();
             foreach (var b in new[] { go, back }) LocalizedText.Attach(b.GetComponentInChildren<Text>());
             askNewLabel = fresh.GetComponentInChildren<Text>();
@@ -630,7 +640,7 @@ namespace FutebolDeBotao
             bracketPage = page.gameObject;
 
             titleText = CreateText(page, "Título", "Torneio", 52, FontStyle.Bold, Color.white, new Vector2(0f, 545f), new Vector2(680f, 90f));
-            statusText = CreateText(page, "Situação", "-", 28, FontStyle.Normal, HighlightColor, new Vector2(0f, 475f), new Vector2(680f, 70f));
+            statusText = CreateText(page, "Situação", "-", 28, FontStyle.Normal, HighlightColor, new Vector2(0f, StatusY), new Vector2(680f, StatusHeight));
 
             tabRow = CreateRect(page, "Abas", new Vector2(0f, TabY), new Vector2(680f, TabSize.y));
             previousTab = CreateHiddenButton(tabRow, "Aba anterior", () => ShowTab(tab - 1));
@@ -665,8 +675,11 @@ namespace FutebolDeBotao
             scroll.movementType = ScrollRect.MovementType.Elastic;
             scroll.scrollSensitivity = 40f;
 
-            var back = CreateButton(page, "Voltar", "Voltar", new Vector2(-160f, -500f), new Vector2(280f, 80f), Back, ButtonStyle.Red);
-            actionButton = CreateButton(page, "Jogar", "Jogar", new Vector2(160f, -500f), new Vector2(280f, 80f), Play, ButtonStyle.Yellow);
+            var buttonSize = new Vector2(280f, BracketButtonsHeight);
+            var back = CreateButton(page, "Voltar", "Voltar", new Vector2(-160f, BracketButtonsY), buttonSize, Back, ButtonStyle.Red);
+            actionButton = CreateButton(page, "Jogar", "Jogar", new Vector2(160f, BracketButtonsY), buttonSize, Play, ButtonStyle.Yellow);
+            UiKit.StretchVertical((RectTransform)panel.transform, ListTop, ListBottom);
+            UiKit.PinChildren(page, 300f, -450f);
             actionLabel = actionButton.GetComponentInChildren<Text>();
             LocalizedText.Attach(back.GetComponentInChildren<Text>());
 
