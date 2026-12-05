@@ -21,6 +21,8 @@ namespace FutebolDeBotao
 
         void ShowAchievements();
         void ShowLeaderboard(string leaderboardId);
+        /// <summary>Lista de todos os rankings do jogo.</summary>
+        void ShowAllLeaderboards();
         void Unlock(string achievementId);
         void SetStepsAtLeast(string achievementId, int steps);
         void ReportScore(string leaderboardId, long score);

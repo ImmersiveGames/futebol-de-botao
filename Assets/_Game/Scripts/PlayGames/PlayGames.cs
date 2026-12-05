@@ -82,9 +82,10 @@ namespace FutebolDeBotao
             if (SignedIn) Safe(() => backend.ShowAchievements());
         }
 
+        /// <summary>Lista de todos os rankings (Pontos da semana e artilheiros).</summary>
         public static void ShowLeaderboard()
         {
-            if (SignedIn) Safe(() => backend.ShowLeaderboard(GPGSIds.leaderboard_weekly_points));
+            if (SignedIn) Safe(() => backend.ShowAllLeaderboards());
         }
 
         internal static void Unlock(string achievementId)
@@ -97,9 +98,11 @@ namespace FutebolDeBotao
             if (SignedIn) Safe(() => backend.SetStepsAtLeast(achievementId, steps));
         }
 
-        internal static void ReportScore(long score)
+        internal static void ReportScore(long score) => ReportScore(GPGSIds.leaderboard_weekly_points, score);
+
+        internal static void ReportScore(string leaderboardId, long score)
         {
-            if (SignedIn) Safe(() => backend.ReportScore(GPGSIds.leaderboard_weekly_points, score));
+            if (SignedIn && !string.IsNullOrEmpty(leaderboardId)) Safe(() => backend.ReportScore(leaderboardId, score));
         }
 
         /// <summary>O save do aparelho mudou: sobe para a nuvem na próxima janela.</summary>
@@ -162,6 +165,7 @@ namespace FutebolDeBotao
             // Com o save certo na mão: manda as conquistas que ele já merece e a pontuação da semana.
             Achievements.Report();
             WeeklyRanking.Report();
+            ScorerRanking.Report();
         }
 
         private static void Fail(string what)
@@ -172,6 +176,7 @@ namespace FutebolDeBotao
             // Sem a nuvem, as conquistas e a pontuação do aparelho sobem do mesmo jeito.
             Achievements.Report();
             WeeklyRanking.Report();
+            ScorerRanking.Report();
         }
 
         private static void Upload()

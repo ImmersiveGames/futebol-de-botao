@@ -39,6 +39,8 @@ namespace FutebolDeBotao
         public List<string> achievements = new();
         /// <summary>Ranking semanal de torneios (Play Games): pontos de cada torneio da semana.</summary>
         public WeeklyData weekly = new();
+        /// <summary>Rankings de artilheiros (Play Games): gols da semana e do dia (o geral sai das estatísticas).</summary>
+        public ScorerData scorers = new();
         /// <summary>Save na nuvem (Play Games): de qual envio veio e se mudou desde o último. Fica só no aparelho.</summary>
         public CloudData cloud = new();
         /// <summary>Desafios diários e semanais e a sequência de dias (versão 15, <see cref="Challenges"/>).</summary>
@@ -76,6 +78,16 @@ namespace FutebolDeBotao
             public string streakDay;
             public int streakDays;
             public int bestStreak;
+        }
+
+        [Serializable]
+        public sealed class ScorerData
+        {
+            /// <summary>Domingo que abre a semana e o dia ("yyyy-MM-dd", horário do Pacífico, igual aos rankings do Google).</summary>
+            public string week;
+            public int weekGoals;
+            public string day;
+            public int dayGoals;
         }
 
         [Serializable]

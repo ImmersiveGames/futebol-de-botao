@@ -132,6 +132,9 @@ namespace FutebolDeBotao
             return pacific.Date.AddDays(-(int)pacific.DayOfWeek).ToString("yyyy-MM-dd");
         }
 
+        /// <summary>Dia atual no horário do Pacífico ("yyyy-MM-dd"), quando o ranking diário do Google vira.</summary>
+        internal static string CurrentDay() => ToPacific(DateTime.UtcNow).Date.ToString("yyyy-MM-dd");
+
         private static DateTime ToPacific(DateTime utc)
         {
             foreach (var id in new[] { "America/Los_Angeles", "Pacific Standard Time" })

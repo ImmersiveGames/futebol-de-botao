@@ -86,6 +86,9 @@ public sealed class GooglePlayGamesBackend : IPlayGamesBackend
 
     public void ShowLeaderboard(string leaderboardId) => PlayGamesPlatform.Instance.ShowLeaderboardUI(leaderboardId);
 
+    // Sem ranking padrão definido, o Google mostra a lista de todos.
+    public void ShowAllLeaderboards() => PlayGamesPlatform.Instance.ShowLeaderboardUI();
+
     public void Unlock(string achievementId) => PlayGamesPlatform.Instance.UnlockAchievement(achievementId, _ => { });
 
     public void SetStepsAtLeast(string achievementId, int steps) =>

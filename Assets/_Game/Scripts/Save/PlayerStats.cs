@@ -130,6 +130,8 @@ namespace FutebolDeBotao
                 stats.numbers.Add(player);
             }
 
+            ScorerRanking.MatchFinished(player.goals);
+
             int coins = Shop.RewardFor(level, outcome);
             Data.levels[level].coins += coins;
             Data.total.coins += coins;
