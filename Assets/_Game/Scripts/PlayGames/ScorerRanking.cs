@@ -9,10 +9,10 @@ namespace FutebolDeBotao
     /// </summary>
     public static class ScorerRanking
     {
-        // IDs dos rankings no Play Console. Vazio = ainda não criado (não manda).
-        public const string AllTimeId = "";
-        public const string WeekId = "";
-        public const string DayId = "";
+        // IDs dos rankings no Play Console (criados em 05/12/2026).
+        public const string AllTimeId = "CgkI8aaQo70WEAIQGw"; // Top Scorers
+        public const string WeekId = "CgkI8aaQo70WEAIQHA"; // Top scorers of the week
+        public const string DayId = "CgkI8aaQo70WEAIQHQ"; // Top scorers of the day
 
         private static SaveData.ScorerData Data => GameSave.Data.scorers;
 
