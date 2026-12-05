@@ -26,5 +26,24 @@ namespace FutebolDeBotao
         void Unlock(string achievementId);
         void SetStepsAtLeast(string achievementId, int steps);
         void ReportScore(string leaderboardId, long score);
+
+        /// <summary>Primeiro colocado do ranking no período (null = não deu para ler).</summary>
+        void LoadLeader(string leaderboardId, LeaderSpan span, Action<LeaderInfo> done);
+
+        /// <summary>Posição do jogador no ranking no período (0 = fora do ranking ou não deu para ler).</summary>
+        void LoadMyRank(string leaderboardId, LeaderSpan span, Action<int> done);
+    }
+
+    /// <summary>Período de um ranking do Google (vira no horário do Pacífico).</summary>
+    public enum LeaderSpan { AllTime, Weekly, Daily }
+
+    /// <summary>Primeiro colocado de um ranking: vazio = ninguém pontuou no período.</summary>
+    public sealed class LeaderInfo
+    {
+        public bool empty;
+        public string name;
+        public long value;
+        /// <summary>O líder é o próprio jogador.</summary>
+        public bool me;
     }
 }

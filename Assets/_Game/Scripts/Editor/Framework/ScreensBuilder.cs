@@ -270,9 +270,15 @@ namespace FutebolDeBotao.Editor
                 ButtonStyle.Green);
             var achievementsButton = CreateButton(modePanel, "Conquistas", string.Empty, new Vector2(secondIconX, secondRowY), square,
                 menu.ShowAchievements, ButtonStyle.Green);
-            // Patrocínio: os textos (título e linha de baixo) o MenuScreen escreve e atualiza.
-            // Jogar grande no meio do espaço entre a grade (base em 125) e a linha de baixo (topo em -430).
-            var play = CreateButton(modePanel, "Jogar", "Jogar", new Vector2(0f, -152.5f), new Vector2(520f, 190f), menu.ShowPlay, ButtonStyle.Yellow);
+            // Faixa dos líderes dos rankings (05/12) logo abaixo da grade (base em 125), com o mesmo vão de 15 e a largura da
+            // grade; monta o conteúdo sozinha (LeadersBar).
+            var leaders = (RectTransform)new GameObject("Líderes", typeof(RectTransform)).transform;
+            leaders.SetParent(modePanel, false);
+            Place(leaders, new Vector2(0f, 60f), new Vector2(650f, 100f));
+            leaders.gameObject.AddComponent<LeadersBar>();
+            var leadersButton = leaders.GetComponent<Button>();
+            // Jogar grande no meio do espaço entre a faixa (base em 10) e a linha de baixo (topo em -430).
+            var play = CreateButton(modePanel, "Jogar", "Jogar", new Vector2(0f, -210f), new Vector2(520f, 190f), menu.ShowPlay, ButtonStyle.Yellow);
             var playLabel = play.GetComponentInChildren<Text>();
             playLabel.fontSize = 58;
             TextFit.Shrink(playLabel);
@@ -302,17 +308,18 @@ namespace FutebolDeBotao.Editor
             AnchorVertically(menuTitle.rectTransform, 1f);
             foreach (var top in new[] { profileButton, shopButton, radioButton, challengesButton, rankingButton, achievementsButton })
                 AnchorVertically((RectTransform)top.transform, 1f);
+            AnchorVertically(leaders, 1f);
             AnchorVertically((RectTransform)quit.transform, 0f);
             AnchorVertically((RectTransform)sponsorButton.transform, 0f);
             AnchorVertically((RectTransform)settingsButton.transform, 0f);
             menu.SetChallengesButton(challengesButton);
             menu.SetMenuButtons(sponsorButton, quit, shopButton, radioButton, rankingButton, achievementsButton, settingsButton);
-            // Começa no Jogar (o 7º da lista).
+            // Começa no Jogar (o 8º da lista).
             modePanel.gameObject.AddComponent<MenuNavigator>().Configure(new[]
             {
                 Item(profileButton), Item(shopButton), Item(radioButton), Item(challengesButton), Item(rankingButton),
-                Item(achievementsButton), Item(play), Item(quit), Item(sponsorButton), Item(settingsButton)
-            }, null, 6);
+                Item(achievementsButton), Item(leadersButton), Item(play), Item(quit), Item(sponsorButton), Item(settingsButton)
+            }, null, 7);
 
             // Jogar (02/12, mesma base do Menu): logo e nome presos em cima; Tutorial, Partida única, Torneio, Liga e Dois
             // jogadores no meio; Voltar preso embaixo (no lugar do Sair).

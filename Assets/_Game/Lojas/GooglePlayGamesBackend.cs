@@ -96,5 +96,52 @@ public sealed class GooglePlayGamesBackend : IPlayGamesBackend
 
     public void ReportScore(string leaderboardId, long score) =>
         PlayGamesPlatform.Instance.ReportScore(score, leaderboardId, _ => { });
+
+    private static LeaderboardTimeSpan SpanOf(LeaderSpan span) => span switch
+    {
+        LeaderSpan.Weekly => LeaderboardTimeSpan.Weekly,
+        LeaderSpan.Daily => LeaderboardTimeSpan.Daily,
+        _ => LeaderboardTimeSpan.AllTime
+    };
+
+    public void LoadLeader(string leaderboardId, LeaderSpan span, Action<LeaderInfo> done)
+    {
+        var platform = PlayGamesPlatform.Instance;
+        platform.LoadScores(leaderboardId, LeaderboardStart.TopScores, 1, LeaderboardCollection.Public, SpanOf(span), data =>
+        {
+            if (data == null || !data.Valid)
+            {
+                done(null);
+                return;
+            }
+            if (data.Scores == null || data.Scores.Length == 0)
+            {
+                done(new LeaderInfo { empty = true });
+                return;
+            }
+            var top = data.Scores[0];
+            var info = new LeaderInfo { value = top.value, me = top.userID == platform.localUser.id };
+            // O placar só traz o ID do jogador; o nome vem de outra consulta.
+            platform.LoadUsers(new[] { top.userID }, users =>
+            {
+                info.name = users != null && users.Length > 0 && users[0] != null ? users[0].userName : string.Empty;
+                if (string.IsNullOrEmpty(info.name) && info.me) info.name = platform.localUser.userName;
+                done(info);
+            });
+        });
+    }
+
+    public void LoadMyRank(string leaderboardId, LeaderSpan span, Action<int> done)
+    {
+        var platform = PlayGamesPlatform.Instance;
+        platform.LoadScores(leaderboardId, LeaderboardStart.PlayerCentered, 1, LeaderboardCollection.Public, SpanOf(span), data =>
+        {
+            int rank = 0;
+            if (data != null && data.Valid && data.Scores != null)
+                foreach (var score in data.Scores)
+                    if (score != null && score.userID == platform.localUser.id) rank = score.rank;
+            done(rank);
+        });
+    }
 }
 #endif

@@ -105,6 +105,28 @@ namespace FutebolDeBotao
             if (SignedIn && !string.IsNullOrEmpty(leaderboardId)) Safe(() => backend.ReportScore(leaderboardId, score));
         }
 
+        /// <summary>Primeiro colocado de um ranking (null = sem login ou não deu para ler). Responde no jogo.</summary>
+        internal static void LoadLeader(string leaderboardId, LeaderSpan span, Action<LeaderInfo> done)
+        {
+            if (!SignedIn || string.IsNullOrEmpty(leaderboardId))
+            {
+                done(null);
+                return;
+            }
+            Safe(() => backend.LoadLeader(leaderboardId, span, info => OverlayUi.SafeInvoke(() => done(info))), () => done(null));
+        }
+
+        /// <summary>Posição do jogador num ranking (0 = fora ou sem login). Responde no jogo.</summary>
+        internal static void LoadMyRank(string leaderboardId, LeaderSpan span, Action<int> done)
+        {
+            if (!SignedIn || string.IsNullOrEmpty(leaderboardId))
+            {
+                done(0);
+                return;
+            }
+            Safe(() => backend.LoadMyRank(leaderboardId, span, rank => OverlayUi.SafeInvoke(() => done(rank))), () => done(0));
+        }
+
         /// <summary>O save do aparelho mudou: sobe para a nuvem na próxima janela.</summary>
         internal static void SaveChanged()
         {
